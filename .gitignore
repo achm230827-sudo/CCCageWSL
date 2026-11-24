@@ -1,0 +1,40 @@
+# Windows、编辑器和本地开发设置
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# .NET 和前端构建、依赖与测试缓存
+[Bb]in/
+[Oo]bj/
+TestResults/
+node_modules/
+dist/
+coverage/
+/.artifacts/
+*.trx
+
+# 本机配置与密钥（保留可提交的示例）
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local.json
+*.local.yaml
+*.local.yml
+*.pfx
+*.p12
+*.key
+
+# WSL 虚拟磁盘、本地运行数据与原始诊断
+*.vhd
+*.vhdx
+*.avhdx
+/.runtime/
+/docs/evidence/**/raw/
+*.log
