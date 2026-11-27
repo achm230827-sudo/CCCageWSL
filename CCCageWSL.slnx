@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/CCCageWSL.Host/CCCageWSL.Host.csproj" />
+  <Project Path="tests/CCCageWSL.Host.Management.Tests/CCCageWSL.Host.Management.Tests.csproj" />
+</Solution>
