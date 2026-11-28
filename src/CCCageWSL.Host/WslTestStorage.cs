@@ -12,6 +12,8 @@ namespace CCCageWSL.Host;
 [SupportedOSPlatform("windows")]
 internal static class WslTestStorage
 {
+    private const uint OpenExisting = 3;
+    private const uint OpenReparsePoint = 0x00200000;
     private static readonly SecurityIdentifier SystemSid = new(WellKnownSidType.LocalSystemSid, null);
 
     internal sealed record DiskIdentity(uint VolumeSerial, ulong FileIndex, string OwnerSid);
@@ -74,7 +76,13 @@ internal static class WslTestStorage
     public static DiskIdentity ReadDiskIdentity(string path, SecurityIdentifier user)
     {
         CheckPath(path);
-        using var disk = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        // Query metadata without requesting disk data access while WSL has the VHDX attached.
+        using var disk = CreateFileW(path, 0, FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero,
+            OpenExisting, OpenReparsePoint, IntPtr.Zero);
+        if (disk.IsInvalid)
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
         if (!GetFileInformationByHandle(disk, out var info))
         {
             throw new Win32Exception(Marshal.GetLastPInvokeError());
@@ -110,4 +118,8 @@ internal static class WslTestStorage
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle file, out FileInformation information);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(string path, uint access, FileShare share,
+        IntPtr security, uint disposition, uint flags, IntPtr template);
 }

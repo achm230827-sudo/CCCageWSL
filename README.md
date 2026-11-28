@@ -10,7 +10,7 @@ P1 的 Windows 宿主原型使用 C# 和 .NET 10。默认启动报告业务出�
 330ddd2665b43cd2e428216a0d8ea1ac7bb19b5434fdc530e62010dc3b52823a620bf95489d628e1ed6f5122401793ee4887cca4a019122361a1231497f632ee
 ```
 
-下列设置仅对当前 PowerShell 进程及其子进程生效。SDK 准备好后，还原、构建和测试可以离线完成。`NuGet.Config` 清空软件源，宿主和管理通道测试工程各自的 `packages.lock.json` 固定空 NuGet 依赖图。
+将固定版本的 `YamlDotNet.18.1.0.nupkg` 放入 `.artifacts/nuget/feed/`。`NuGet.Config` 只启用该项目内的离线源，并只映射 `YamlDotNet`。SDK 和发布件就绪后，还原、构建和测试都可以离线完成。下列设置仅对当前 PowerShell 进程及其子进程生效。[NuGet 官方发布件](https://www.nuget.org/packages/YamlDotNet/18.1.0)
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -25,7 +25,14 @@ $env:DOTNET_SDK_VULNERABILITY_CHECK_DISABLE = 'true'
 $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $env:DOTNET_NOLOGO = 'true'
+$env:NUGET_CERT_REVOCATION_MODE = 'offline'
 
+$yamlPackage = Join-Path $repoRoot '.artifacts/nuget/feed/YamlDotNet.18.1.0.nupkg'
+$yamlSha512 = 'B9EC6E231B7B90819A5A5A7E2A3E554ED10012205F9712E890B69FA57F570D029BDA369375D8A894B9476C571766B985C5EEAF6B474BAE9BB9D47B594274ABCE'
+if ((Get-FileHash -LiteralPath $yamlPackage -Algorithm SHA512).Hash -ine $yamlSha512) {
+    throw 'The YamlDotNet package does not match the pinned SHA-512.'
+}
+& $dotnet nuget verify $yamlPackage --all
 & $dotnet --version
 & $dotnet restore .\CCCageWSL.slnx --configfile .\NuGet.Config --locked-mode --disable-build-servers -m:1
 & $dotnet build .\CCCageWSL.slnx -c Release --no-restore --disable-build-servers -m:1
@@ -67,7 +74,106 @@ wsl.exe --list --verbose
 
 `prepare` 离线生成带专用 Linux 测试身份和资源标记的导入归档。`provision` 在现有默认发行版可见时导入一个全新命名的 WSL 2 夹具，并核对默认项、已注册对象和运行状态。`verify` 复核同一用户的产品记录、WSL 注册 GUID、磁盘文件标识及停止状态。再次执行 `provision` 会对已登记的同一对象执行复核。遇到同名未确认对象、归属不匹配或运行状态未知时，命令返回失败。[WSL 导入命令](https://learn.microsoft.com/en-us/windows/wsl/basic-commands#import-a-distribution)
 
-本机记录 `.runtime/P1-03/resource.json` 和磁盘 `.runtime/P1-03/distro/ext4.vhdx` 保存在受保护的项目目录。镜像内的 `cccage-load` 使用 UID 和 GID `20001`，密码锁定。测试发行版保留在 `Stopped` 状态。P1-04 接续验证启动时的实际用户、隔离及定向启停。[P1-03 验收证据](docs/evidence/P1-03/README.md)
+本机记录 `.runtime/P1-03/resource.json` 和磁盘 `.runtime/P1-03/distro/ext4.vhdx` 保存在受保护的项目目录。镜像内的 `cccage-load` 使用 UID 和 GID `20001`，密码锁定。使用下节的守卫入口启动测试负载。[P1-03 验收证据](docs/evidence/P1-03/README.md)
+
+## 离线启动与定向停止
+
+在已拥有 P1-03 发行版的 Windows 用户会话中构建宿主。将 `runc.amd64` 与 `zig-x86_64-windows-0.15.2.zip` 放入 `.artifacts/P1-04/`。构建脚本校验 Zig 发布件并交叉编译两个项目测试程序。宿主在启动前校验 runc 发布件，通过非 TTY 标准输入传送测试包。[runc 1.5.3](https://github.com/opencontainers/runc/releases/expanded_assets/v1.5.3) · [Zig 版本和校验值](https://ziglang.org/download/index.json)
+
+```powershell
+& .\scripts\Build-WslFixture.ps1
+& .\scripts\Test-WslLifecycle.ps1 -Dotnet $dotnet
+```
+
+`test-wsl start` 以本机登记为目标，在私有命名空间内先运行守卫。守卫核对非 root 身份、空能力集、`NoNewPrivs`、路由、挂载、描述符和套接字限制。通过后仅执行固定的合成负载和子进程，宿主报告 `RunningOffline`。`test-wsl stop` 复核 Windows 登记及活跃代次，清理产品 cgroup 后定向停止该发行版。测试脚本运行两次启停，覆盖四类守卫拒绝和错误代次。[P1-04 验收证据](docs/evidence/P1-04/README.md)
+
+## 默认离线验收
+
+在已登记 P1-03 发行版且构建好 Release 宿主后，生成两份网络测试程序并执行验收。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -Offline
+.\scripts\Test-WslOffline.ps1 -Dotnet $dotnet
+```
+
+脚本登记或复用独立的项目 WSL 2 对照。受管负载和子进程对其回环测试端点探测 IPv4、IPv6 的 TCP/UDP 业务和 DNS，脚本同时核对独立 WSL 的已有连接、新连接、DNS 和运行状态。验收覆盖产品冷启动、重启、停止和隔离准备失败，完成后两份项目发行版均保持停止。[P1-05 验收证据](docs/evidence/P1-05/README.md)
+
+## 代理节点导入
+
+Windows 宿主从本地文件或已取得的订阅 YAML 正文读取顶层 `proxies` 列表。本轮支持独立的 Shadowsocks AEAD（`ss`）和启用证书校验的 Trojan/TCP（`trojan`）。两条入口共用验证逻辑，成功预览只显示导入数量、协议与跳过项。规则、DNS、控制接口、代理组和资源提供器留在原始输入中。[P1-06 验收证据](docs/evidence/P1-06/README.md)
+
+```powershell
+$hostAssembly = Join-Path $repoRoot 'src/CCCageWSL.Host/bin/Release/net10.0/CCCageWSL.Host.dll'
+& $dotnet $hostAssembly import-proxy-nodes file .\fixtures\p1-06\local.yaml
+Get-Content -Raw -LiteralPath .\fixtures\p1-06\subscription.yaml |
+    & $dotnet $hostAssembly import-proxy-nodes subscription
+.\scripts\Test-ProxyImport.ps1 -Dotnet $dotnet
+```
+
+混合列表中不受支持的协议会报告跳过的位置。空列表、无可用节点、重复键、无效参数或受支持节点的链式引用会使本次导入失败。错误位于标准错误流，退出码为 `1`，并在可定位时给出 YAML 行列、节点序号和字段。导入结果供受控运行配置生成器使用。HTTPS 订阅获取由 P1-09 实现。[P1 任务表](docs/TASKS.md#p1-出口隔离原型)
+
+## Mihomo 运行配置验收
+
+将已锁定的 `mihomo-windows-amd64-v1-v1.19.34.zip` 放入 `.artifacts/P1-07/`。构建 Release 后运行以下脚本。脚本核对归档和可执行文件摘要，使用合成节点生成配置，并通过标准输入提交给固定版 Mihomo 的 `-t` 检查入口。[Mihomo 发布件](https://github.com/MetaCubeX/mihomo/releases/expanded_assets/v1.19.34) · [P1-07 验收证据](docs/evidence/P1-07/README.md)
+
+```powershell
+.\scripts\Test-MihomoConfig.ps1 -Dotnet $dotnet
+```
+
+宿主生成器接收当前清单中手选的节点、经宿主核实的 IP 及端口和产品 DNS 设置。生成结果在内存中绑定该节点，包含自身的规则、DNS 路径及带独立凭据的 Windows 回环接口。空清单、选择失效或配置生成失败会返回错误。生成和语法检查通过后，可运行 Windows 核心验收。[P1 任务表](docs/TASKS.md#p1-出口隔离原型)
+
+## Windows 宿主核心验收
+
+在登记的 Windows 用户会话构建 Release 后，使用 P1-07 固定发布件运行以下脚本。测试在 Windows 回环启动两份合成 Shadowsocks 对照和受管 Mihomo，只连接项目自己的回显端点。每个子进程使用 `.runtime/P1-08/` 下独立的受保护工作目录。[P1-08 验收证据](docs/evidence/P1-08/README.md)
+
+```powershell
+.\scripts\Test-MihomoRuntime.ps1 -Dotnet $dotnet
+```
+
+授信组件通过 `MihomoCore.ApplyAsync` 应用显式选择。宿主先撤销并停止旧核心，再将生成的完整配置通过私有标准输入交给固定版核心，并核实进程、两个回环监听及实际载入的路由。验证失败时回收候选，业务入口保持离线。`StopAsync` 只停止本实例持有的进程。真实受管负载的数据通道和业务授权由后续任务接入。[P1 任务表](docs/TASKS.md#p1-出口隔离原型)
+
+## Windows 宿主引导联网验收
+
+授信组件通过 `BootstrapNetwork` 获取用户明确批准的 HTTPS 订阅，并为当前手选节点核验 IP 和端口。重定向需要重新授权。宿主会拒绝受保护地址和不可核实的 Windows 路由。订阅 YAML 交给现有节点导入器，手选节点的核验结果可交给运行配置生成器。[P1-09 验收证据](docs/evidence/P1-09/README.md)
+
+在 Windows 用户会话构建 Release 后运行测试。HTTPS 端点仅使用回环及测试证书，DNS 结果和路由变化由项目夹具提供。
+
+```powershell
+.\scripts\Test-BootstrapNetwork.ps1 -Dotnet $dotnet
+```
+
+## 受管 WSL 业务通道验收
+
+Windows 通过产品发行版的非 TTY 标准流与可信 Linux 转发器传输业务。普通负载可在私有命名空间使用 `127.0.0.1:1080` 的 SOCKS5 入口。网关核验发行版、启动代次、通道和目标，连接固定版 Mihomo 的手选节点。P1-10 基线验收覆盖 IP 字面量 TCP。[P1-10 验收证据](docs/evidence/P1-10/README.md)
+
+构建 Release、核对 P1-07 固定核心并确认两份已登记项目 WSL 均为停止状态后运行。夹具只定向启停项目发行版，Windows 端点只使用项目回环。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -Business
+.\scripts\Test-BusinessChannel.ps1 -Dotnet $dotnet
+```
+
+## 受管 WSL 业务 DNS 验收
+
+普通 DNS 使用私有回环 `127.0.0.1:53` 的 UDP/TCP。SOCKS5 域名目标和普通查询都通过当前手选节点访问固定 DoH 端点。网关校验 A、AAAA 所含地址，解析失败或命中受保护地址时拒绝请求。域名连接使用核验后的字面 IP。[P1-11 验收证据](docs/evidence/P1-11/README.md)
+
+沿用业务通道验收的已登记项目 WSL 和固定核心。合成 DoH 与备用对照均在 Windows 回环运行。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -BusinessDns
+.\scripts\Test-BusinessChannel.ps1 -Dotnet $dotnet -Dns
+```
+
+## 联网许可验收
+
+实例、非 TTY 通道、手选节点、加载的配置版本和业务 DNS 全部核验后才开启私有业务入口。可信控制侧续期，宿主监督器在配置变更、核心退出、断线、控制超时或状态未知时撤销许可并关闭现有连接和在途 DNS。恢复重新核验原手选节点。[P1-12 验收证据](docs/evidence/P1-12/README.md)
+
+构建 Release 后使用已登记且停止的项目 WSL 与已核验的固定版 Mihomo。测试会同时持有合成 TCP 连接和 DoH 查询，逐项触发撤销。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -Permit
+.\scripts\Test-BusinessChannel.ps1 -Dotnet $dotnet -Permit
+```
 
 ## 原型运行依赖
 

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Security;
 using System.Text;
 using Microsoft.Win32;
 
@@ -62,25 +63,58 @@ internal static class WslHost
     public static Task ImportAsync(string name, string directory, string archive) =>
         RunAsync(TimeSpan.FromMinutes(3), "--import", name, directory, archive, "--version", "2");
 
-    private static async Task<string> RunAsync(TimeSpan deadline, params string[] arguments)
+    public static async Task<bool> IsRunningAsync(string name)
     {
-        var startInfo = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "wsl.exe"))
+        if (!(await ListNamesAsync()).Contains(name))
         {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
-        startInfo.Environment["WSL_UTF8"] = "1";
-        foreach (string argument in arguments)
+            throw new SecurityException("The verified fixture is absent from WSL.");
+        }
+        return (await ListNamesAsync(runningOnly: true)).Contains(name);
+    }
+
+    public static async Task StopVerifiedAsync(string name, Action verifyOwnership)
+    {
+        verifyOwnership();
+        if (!await IsRunningAsync(name))
         {
-            startInfo.ArgumentList.Add(argument);
+            return;
         }
 
-        using var process = Process.Start(startInfo) ?? throw new IOException("Could not invoke wsl.exe.");
+        verifyOwnership();
+        await RunAsync(TimeSpan.FromSeconds(30), "--terminate", name);
+        for (int attempt = 0; attempt < 20; ++attempt)
+        {
+            if (!await IsRunningAsync(name))
+            {
+                verifyOwnership();
+                return;
+            }
+            await Task.Delay(250);
+        }
+        throw new IOException("WSL did not report the fixture stopped.");
+    }
+
+    public static Task<string> RunGuardAsync(
+        string name, string script, ReadOnlyMemory<byte> bundle, params string[] guardArguments) =>
+        RunAsync(TimeSpan.FromSeconds(60), bundle, GuardArguments(name, script, guardArguments));
+
+    internal static Process StartGuard(string name, string script, params string[] guardArguments) =>
+        Start(GuardArguments(name, script, guardArguments));
+
+    private static string[] GuardArguments(string name, string script, string[] arguments) =>
+        ["--distribution", name, "--user", "root", "--cd", "/", "--exec",
+            "/bin/busybox", "ash", "-c", script, "cccage-p104", .. arguments];
+
+    private static Task<string> RunAsync(TimeSpan deadline, params string[] arguments) =>
+        RunAsync(deadline, ReadOnlyMemory<byte>.Empty, arguments);
+
+    private static async Task<string> RunAsync(
+        TimeSpan deadline, ReadOnlyMemory<byte> input, string[] arguments)
+    {
+        using var process = Start(arguments);
         Task<string> output = process.StandardOutput.ReadToEndAsync();
         Task<string> error = process.StandardError.ReadToEndAsync();
+        Task send = SendAsync(process.StandardInput.BaseStream, input);
         try
         {
             await process.WaitForExitAsync().WaitAsync(deadline);
@@ -97,14 +131,47 @@ internal static class WslHost
 
         if (process.ExitCode != 0)
         {
-            string detail = (await error).Trim();
-            if (detail.Length == 0)
+            try
             {
-                detail = (await output).Trim();
+                await send;
             }
+            catch (IOException)
+            {
+                // A failed guard can close stdin before consuming the package.
+            }
+            string detail = $"{await output}\n{await error}".Trim();
             throw new IOException($"wsl.exe {arguments[0]} exited with {process.ExitCode}. {detail}");
         }
 
+        await send;
         return await output;
+    }
+
+    private static Process Start(string[] arguments)
+    {
+        var startInfo = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "wsl.exe"))
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+        startInfo.Environment["WSL_UTF8"] = "1";
+        foreach (string argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+        return Process.Start(startInfo) ?? throw new IOException("Could not invoke wsl.exe.");
+    }
+
+    private static async Task SendAsync(Stream destination, ReadOnlyMemory<byte> input)
+    {
+        await using (destination)
+        {
+            await destination.WriteAsync(input);
+        }
     }
 }

@@ -1,0 +1,36 @@
+# Synthetic full configuration for testing the import boundary.
+mode: direct
+mixed-port: 0
+dns:
+  enable: true
+  nameserver: &ignore-nameservers [https://dns.p106.example/dns-query]
+  fallback: *ignore-nameservers
+external-controller: 127.0.0.1:9090
+secret: fixture-controller-canary
+proxy-groups:
+  - {name: fixture-relay, type: relay, proxies: [DIRECT, COMPATIBLE]}
+rules: ["MATCH,DIRECT"]
+proxy-providers:
+  ignored-http:
+    type: http
+    url: https://subscription.p106.example/path?token=fixture-token-canary
+  ignored-local:
+    type: file
+    path: ./fixtures/p1-06/unavailable-provider.yaml
+rule-providers:
+  ignored: {type: http, url: https://rules.p106.example/rules}
+fixture-extension: !fixture
+  proxies:
+    - {name: ignored-node, type: direct}
+proxies:
+  - name: "合成 SS #1"
+    type: ss
+    server: "SS.P106.EXAMPLE."
+    port: "8388"
+    cipher: aes-256-gcm
+    password: "fixture-only # password: 6"
+    udp: true
+  - {name: fixture-trojan, type: trojan, server: "[2001:db8::12]", port: 443,
+     password: "fixture-trojan-password", sni: TLS.P106.EXAMPLE, network: tcp, skip-cert-verify: false}
+  - {name: fixture-other, type: vmess, ws-opts: {headers: {Host: ws.p106.example}}}
+  - {name: fixture-fallback, type: direct}

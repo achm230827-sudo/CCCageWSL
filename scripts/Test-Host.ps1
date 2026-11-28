@@ -30,11 +30,13 @@ function Assert-HostInvocation {
 }
 
 $status = 'CCCageWSL.Host prototype ready. Business egress unavailable.'
-$usage = 'Run CCCageWSL.Host [status|serve-management|test-wsl (prepare|provision|verify)].'
+$usage = 'Run CCCageWSL.Host [status|serve-management|import-proxy-nodes (file <path>|subscription)|test-wsl (prepare|provision|verify|start|start-offline|stop)|test-control-wsl (provision|verify|start|start-online|sample|stop)].'
 Assert-HostInvocation 'default startup' @() 0 $status
 Assert-HostInvocation 'status command' @('status') 0 $status
 Assert-HostInvocation 'unsupported command' @('start') 2 $usage
 Assert-HostInvocation 'extra argument' @('status', 'unexpected') 2 $usage
+Assert-HostInvocation 'arbitrary fetch has no CLI entry' @('fetch-subscription', 'https://unapproved.p109.example/') 2 $usage
+Assert-HostInvocation 'arbitrary lookup has no CLI entry' @('resolve-selected-node', 'unapproved.p109.example') 2 $usage
 
 & $Dotnet $managementTests $Dotnet $assemblyPath
 if ($LASTEXITCODE -ne 0) {

@@ -11,11 +11,38 @@ if (args is ["serve-management"] && OperatingSystem.IsWindows())
     return await ManagementChannel.RunAsync();
 }
 
+if (args is ["import-proxy-nodes", "file", var yamlPath])
+{
+    return ProxyImportCommand.Run(yamlPath);
+}
+
+if (args is ["import-proxy-nodes", "subscription"])
+{
+    return ProxyImportCommand.Run(localPath: null);
+}
+
 if (OperatingSystem.IsWindows()
-    && args is ["test-wsl", ("prepare" or "provision" or "verify") and var operation])
+    && args is ["test-wsl", ("prepare" or "provision" or "verify" or "start" or "start-offline" or "stop") and var operation])
 {
     return await WslTestDistribution.RunAsync(operation);
 }
 
-Console.Error.WriteLine("Run CCCageWSL.Host [status|serve-management|test-wsl (prepare|provision|verify)].");
+if (OperatingSystem.IsWindows()
+    && args is ["test-wsl", "start", ("namespace" or "identity" or "handles" or "channels") and var check])
+{
+    return await WslTestDistribution.RunAsync("start", check);
+}
+
+if (OperatingSystem.IsWindows() && args is ["test-wsl", "start-offline", "namespace"])
+{
+    return await WslTestDistribution.RunAsync("start-offline", "namespace");
+}
+
+if (OperatingSystem.IsWindows()
+    && args is ["test-control-wsl", ("provision" or "verify" or "start" or "start-online" or "sample" or "stop") and var control])
+{
+    return await WslTestDistribution.RunControlAsync(control);
+}
+
+Console.Error.WriteLine("Run CCCageWSL.Host [status|serve-management|import-proxy-nodes (file <path>|subscription)|test-wsl (prepare|provision|verify|start|start-offline|stop)|test-control-wsl (provision|verify|start|start-online|sample|stop)].");
 return 2;

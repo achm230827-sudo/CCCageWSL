@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Globalization;
+using System.Net;
 using System.Runtime.Versioning;
 using System.Security;
 using System.Security.Cryptography;
@@ -12,6 +14,7 @@ internal static class WslTestDistribution
 {
     private const string DiskName = "ext4.vhdx";
     private const string RuntimeDirectory = ".runtime/P1-03";
+    private const string ControlDirectory = ".runtime/P1-05/control";
     private const string RecordName = "resource.json";
     private static readonly JsonSerializerOptions RecordJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -21,7 +24,20 @@ internal static class WslTestDistribution
 
     private sealed record RegisteredResource(Guid Id, string BasePath, int Version, WslTestStorage.DiskIdentity Disk);
 
-    public static async Task<int> RunAsync(string operation)
+    private sealed record BusinessFixture(MihomoGateway Gateway, IPEndPoint Echo, CancellationToken Cancellation, WslEgressFixture Egress);
+
+    public static Task<int> RunAsync(string operation, string check = "normal") =>
+        RunAsync(operation, check, control: false);
+
+    public static Task<int> RunControlAsync(string operation) =>
+        RunAsync(operation, "normal", control: true);
+
+    internal static Task<int> RunBusinessFixtureAsync(
+        MihomoGateway gateway, IPEndPoint echo, CancellationToken cancellation, WslEgressFixture egress) =>
+        RunAsync("business-fixture", "normal", control: false, new BusinessFixture(gateway, echo, cancellation, egress));
+
+    private static async Task<int> RunAsync(
+        string operation, string check, bool control, BusinessFixture? business = null)
     {
         try
         {
@@ -38,20 +54,22 @@ internal static class WslTestDistribution
                 throw new InvalidOperationException("Run the WSL fixture command from the repository root.");
             }
 
-            string runtime = Path.GetFullPath(Path.Combine(repository, RuntimeDirectory));
-            WslTestStorage.OpenDirectory(runtime, owner, create: operation != "verify");
+            string relativeDirectory = control ? ControlDirectory : RuntimeDirectory;
+            string runtime = Path.GetFullPath(Path.Combine(repository, relativeDirectory));
+            bool mayPrepare = operation is "prepare" or "provision";
+            WslTestStorage.OpenDirectory(runtime, owner, create: mayPrepare);
             string lockPath = Path.Combine(runtime, "resource.lock");
             WslTestStorage.CheckPath(lockPath);
-            using var resourceLock = new FileStream(lockPath, operation == "verify" ? FileMode.Open : FileMode.OpenOrCreate,
+            using var resourceLock = new FileStream(lockPath, mayPrepare ? FileMode.OpenOrCreate : FileMode.Open,
                 FileAccess.ReadWrite, FileShare.None);
             string recordPath = Path.Combine(runtime, RecordName);
             WslTestStorage.CheckPath(recordPath);
             var record = File.Exists(recordPath)
                 ? ReadRecord(recordPath, owner)
-                : operation == "verify" ? throw new InvalidOperationException("The WSL fixture is not registered.")
+                : !mayPrepare ? throw new InvalidOperationException("The WSL fixture is not registered.")
                 : PrepareImage(repository, runtime, recordPath, owner);
 
-            string name = $"CCCageWSL-P1-Test-{record.ResourceId:N}";
+            string name = control ? ControlName(record) : $"CCCageWSL-P1-Test-{record.ResourceId:N}";
             string fixturePath = GetFixturePath(runtime, record.ResourceId);
             WslTestStorage.CheckPath(fixturePath);
             using var image = File.OpenRead(fixturePath);
@@ -62,12 +80,62 @@ internal static class WslTestDistribution
 
             if (operation == "prepare")
             {
-                Report(record, name, "Prepared");
+                Report(record, name, "Prepared", relativeDirectory);
                 return 0;
             }
 
             string installPath = Path.Combine(runtime, "distro");
             WslTestStorage.CheckPath(installPath);
+            if (control && operation is ("start" or "start-online" or "sample" or "stop"))
+            {
+                var fixture = OpenControl(repository, runtime, record, owner);
+                if (operation is "start" or "start-online")
+                {
+                    Console.Write(await fixture.StartAsync(online: operation == "start-online"));
+                }
+                else if (operation == "sample")
+                {
+                    Console.Write((await fixture.SampleAsync()).Result);
+                }
+                else
+                {
+                    await fixture.StopAsync();
+                    Report(record, name, "Stopped", relativeDirectory);
+                }
+                return 0;
+            }
+            if (business is not null || operation is "start" or "start-offline" or "stop")
+            {
+                var target = record.Registration
+                    ?? throw new InvalidOperationException("The prepared WSL fixture has not been registered.");
+                var lifecycle = new WslTestLifecycle(repository, runtime, name, record.ResourceId, target.Id,
+                    () => VerifyOwnership(target, installPath, name, owner));
+                if (business is not null)
+                {
+                    var (config, protectedPorts) = await ControlConfigAsync(repository, owner);
+                    if (business.Egress.ProtectedWindowsPort is not null && protectedPorts is null)
+                    {
+                        throw new SecurityException("Start the protected control endpoints for the online acceptance.");
+                    }
+                    ushort controlPort = ushort.Parse(config.Split(' ')[1], CultureInfo.InvariantCulture);
+                    await lifecycle.RunBusinessFixtureAsync(business.Gateway, business.Echo, controlPort, business.Cancellation,
+                        business.Egress, protectedPorts);
+                    Report(record, name, "Stopped", relativeDirectory);
+                }
+                else if (operation != "stop")
+                {
+                    string? endpoints = operation == "start-offline" ? (await ControlConfigAsync(repository, owner)).Config : null;
+                    await lifecycle.StartAsync(check, endpoints);
+                    Report(record, name, "RunningOffline", relativeDirectory);
+                }
+                else
+                {
+                    await lifecycle.StopAsync();
+                    Report(record, name, "Stopped", relativeDirectory);
+                }
+                return 0;
+            }
+
             if (record.Registration is null && operation == "provision")
             {
                 record = await RegisterAsync(record, recordPath, installPath, name, fixturePath, owner);
@@ -79,7 +147,7 @@ internal static class WslTestDistribution
                 await VerifyAsync(registered, installPath, name, owner);
             }
 
-            Report(record, name, "Stopped");
+            Report(record, name, "Stopped", relativeDirectory);
             return 0;
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException
@@ -88,6 +156,32 @@ internal static class WslTestDistribution
             Console.Error.WriteLine($"WSL test fixture failed. {error.Message}");
             return 1;
         }
+    }
+
+    private static string ControlName(ResourceRecord record) => $"CCCageWSL-P1-05-Control-{record.ResourceId:N}";
+
+    private static WslTestControl OpenControl(string repository, string runtime, ResourceRecord record, SecurityIdentifier owner)
+    {
+        var registration = record.Registration ?? throw new SecurityException("The control fixture has no verified registration.");
+        string name = ControlName(record);
+        string installPath = Path.Combine(runtime, "distro");
+        return new WslTestControl(repository, runtime, name, record.ResourceId, registration.Id,
+            () => VerifyOwnership(registration, installPath, name, owner));
+    }
+
+    private static async Task<(string Config, WslTestControl.ProtectedPorts? Protected)> ControlConfigAsync(
+        string repository, SecurityIdentifier owner)
+    {
+        string runtime = Path.GetFullPath(Path.Combine(repository, ControlDirectory));
+        WslTestStorage.OpenDirectory(runtime, owner, create: false);
+        string lockPath = Path.Combine(runtime, "resource.lock");
+        WslTestStorage.CheckPath(lockPath);
+        using var resourceLock = new FileStream(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        string recordPath = Path.Combine(runtime, RecordName);
+        WslTestStorage.CheckPath(recordPath);
+        var control = OpenControl(repository, runtime, ReadRecord(recordPath, owner), owner);
+        var (_, config, protectedPorts) = await control.SampleAsync();
+        return (config, protectedPorts);
     }
 
     private static ResourceRecord PrepareImage(string repository, string runtime, string recordPath, SecurityIdentifier owner)
@@ -150,6 +244,16 @@ internal static class WslTestDistribution
     private static async Task VerifyAsync(
         RegisteredResource expected, string installPath, string name, SecurityIdentifier owner)
     {
+        VerifyOwnership(expected, installPath, name, owner);
+        if (!(await WslHost.ListNamesAsync()).Contains(name) || (await WslHost.ListNamesAsync(runningOnly: true)).Contains(name))
+        {
+            throw new InvalidOperationException("The WSL fixture is absent or running.");
+        }
+    }
+
+    private static void VerifyOwnership(
+        RegisteredResource expected, string installPath, string name, SecurityIdentifier owner)
+    {
         var current = Identify(WslHost.ReadRegistrations(), installPath, name, owner);
         if (current.Id != expected.Id || current.Version != expected.Version
             || !NameEquals(current.BasePath, expected.BasePath) || current.Disk != expected.Disk)
@@ -157,10 +261,6 @@ internal static class WslTestDistribution
             throw new SecurityException("The WSL registration or disk identity does not match the product record.");
         }
 
-        if (!(await WslHost.ListNamesAsync()).Contains(name) || (await WslHost.ListNamesAsync(runningOnly: true)).Contains(name))
-        {
-            throw new InvalidOperationException("The WSL fixture is absent or running.");
-        }
     }
 
     private static RegisteredResource Identify(
@@ -217,7 +317,7 @@ internal static class WslTestDistribution
         File.Move(temporary, path, overwrite: record.Registration is not null);
     }
 
-    private static void Report(ResourceRecord record, string name, string state)
+    private static void Report(ResourceRecord record, string name, string state, string relativeDirectory)
     {
         Console.WriteLine(JsonSerializer.Serialize(new
         {
@@ -227,7 +327,7 @@ internal static class WslTestDistribution
             linuxUser = record.LinuxUser,
             uid = record.LinuxUid,
             gid = record.LinuxGid,
-            recordPath = $"{RuntimeDirectory}/{RecordName}"
+            recordPath = $"{relativeDirectory}/{RecordName}"
         }));
     }
 }

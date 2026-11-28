@@ -73,13 +73,19 @@ internal static class Program
                 TokenImpersonationLevel.Anonymous);
             await AssertResponseAsync(pipeName, "foreign instance", Request("status", Guid.NewGuid()), Forbidden);
 
-            foreach (string operation in new[] { "execute-windows-command", "set-egress-policy", "read-proxy-credentials", "fetch-subscription" })
+            foreach (string operation in new[]
+            {
+                "execute-windows-command", "set-egress-policy", "read-proxy-credentials", "fetch-subscription", "resolve-selected-node",
+                "resolve-business-dns"
+            })
             {
                 await AssertResponseAsync(pipeName, operation, Request(operation, instanceId), Forbidden);
             }
 
             (string Name, string Payload)[] invalidRequests =
             [
+                ("arbitrary bootstrap URL", $$"""{"operation":"fetch-subscription","instanceId":"{{instanceId:D}}","url":"https://unapproved.p109.example/"}"""),
+                ("arbitrary bootstrap name", $$"""{"operation":"resolve-selected-node","instanceId":"{{instanceId:D}}","name":"unapproved.p109.example"}"""),
                 ("missing parameter", """{"operation":"status"}"""),
                 ("extra identity parameter", $$"""{"operation":"status","instanceId":"{{instanceId:D}}","callerSid":"fixture"}"""),
                 ("duplicate operation", $$"""{"operation":"status","operation":"status","instanceId":"{{instanceId:D}}"}"""),
@@ -96,6 +102,8 @@ internal static class Program
             {
                 await AssertResponseAsync(pipeName, name, payload, InvalidRequest);
             }
+            await AssertResponseAsync(pipeName, "unverifiable caller with arbitrary bootstrap URL", invalidRequests[0].Payload,
+                Forbidden, TokenImpersonationLevel.Anonymous);
             await AssertResponseAsync(pipeName, "invalid UTF-8", new byte[] { 0xff }, InvalidRequest);
             await AssertResponseAsync(pipeName, "maximum size message", status.PadRight(256), Offline);
             await AssertIdleClientClosedAsync(pipeName);

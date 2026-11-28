@@ -1,0 +1,8 @@
+proxies:
+  - {name: independent, type: ss, server: ss.p106.example, port: 8388, cipher: aes-128-gcm, password: fixture-independent}
+  - name: chained
+    type: trojan
+    server: tls.p106.example
+    port: 443
+    password: fixture-chain-canary
+    dialer-proxy: independent

@@ -1,0 +1,53 @@
+{
+  "ociVersion": "1.2.1",
+  "root": { "path": "rootfs", "readonly": true },
+  "hostname": "cccage-p104",
+  "process": {
+    "terminal": false,
+    "cwd": "/",
+    "user": { "uid": 20001, "gid": 20001, "additionalGids": [] },
+    "args": ["/gate", "@NET@", "@MNT@", "@PID@", "@IPC@", "@CHECK@", "@LOG@"],
+    "env": [],
+    "noNewPrivileges": true,
+    "capabilities": { "bounding": [], "effective": [], "inheritable": [], "permitted": [], "ambient": [] }
+  },
+  "mounts": [
+    { "destination": "/proc", "type": "proc", "source": "proc", "options": ["ro", "nosuid", "nodev", "noexec"] },
+    { "destination": "/dev", "type": "tmpfs", "source": "tmpfs", "options": ["nosuid", "noexec", "mode=755", "size=64k"] }
+  ],
+  "linux": {
+    "rootfsPropagation": "private",
+    "cgroupsPath": "/container",
+    "namespaces": [
+      { "type": "mount" },
+      { "type": "network" },
+      { "type": "pid" },
+      { "type": "ipc" },
+      { "type": "uts" }
+    ],
+    "seccomp": {
+      "defaultAction": "SCMP_ACT_ERRNO",
+      "defaultErrnoRet": 1,
+      "architectures": ["SCMP_ARCH_X86_64"],
+      "syscalls": [
+        {
+          "names": [
+            "read", "readv", "write", "writev", "close", "close_range",
+            "open", "openat", "openat2", "stat", "lstat", "fstat", "newfstatat", "statx", "fstatfs", "lseek",
+            "readlink", "readlinkat", "getdents64", "access", "faccessat", "faccessat2",
+            "fcntl", "dup", "dup2", "dup3", "execve", "execveat",
+            "rt_sigaction", "rt_sigprocmask", "rt_sigreturn", "sigaltstack",
+            "mmap", "mprotect", "munmap", "madvise", "brk", "arch_prctl",
+            "set_tid_address", "set_robust_list", "rseq",
+            "getuid", "geteuid", "getgid", "getegid", "getresuid", "getresgid", "getgroups",
+            "getpid", "getppid", "gettid", "getrandom", "prctl",
+            "clock_gettime", "clock_nanosleep", "nanosleep", "pause", "wait4", "fork",
+            "tgkill", "futex", "sched_yield", "sched_getaffinity", "getrlimit", "prlimit64",
+            "restart_syscall", "exit", "exit_group"
+          ],
+          "action": "SCMP_ACT_ALLOW"
+        }
+      ]
+    }
+  }
+}

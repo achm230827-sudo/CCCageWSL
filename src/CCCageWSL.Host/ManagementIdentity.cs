@@ -13,6 +13,17 @@ internal sealed record ManagementIdentity(SecurityIdentifier User, SecurityIdent
 {
     private const int TokenLogonSid = 28;
 
+    internal static ManagementIdentity ReadCurrentHost()
+    {
+        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+        if (identity.ImpersonationLevel != TokenImpersonationLevel.None)
+        {
+            throw new SecurityException("Use the trusted Windows host process identity.");
+        }
+
+        return Read(identity);
+    }
+
     public static ManagementIdentity Read(WindowsIdentity identity)
     {
         var user = identity.User ?? throw new SecurityException("The Windows token has no user SID.");

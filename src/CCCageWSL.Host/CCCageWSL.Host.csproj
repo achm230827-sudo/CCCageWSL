@@ -8,4 +8,15 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode>true</RestoreLockedMode>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" Version="[18.1.0]" />
+    <InternalsVisibleTo Include="CCCageWSL.Host.ProxyConfig.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../fixtures/p1-04/launch.sh" LogicalName="P104.launch.sh" />
+    <EmbeddedResource Include="../../fixtures/p1-04/config.json" LogicalName="P104.config.json" />
+    <EmbeddedResource Include="../../fixtures/p1-05/control.sh" LogicalName="P105.control.sh" />
+    <EmbeddedResource Include="../../fixtures/p1-10/business.sh" LogicalName="P110.business.sh" />
+    <EmbeddedResource Include="../../fixtures/p1-13/protected.sh" LogicalName="P113.protected.sh" />
+  </ItemGroup>
 </Project>

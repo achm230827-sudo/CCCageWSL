@@ -1,0 +1,10 @@
+---
+proxies:
+  - name: "订阅 SS"
+    type: ss
+    server: 192.0.2.23
+    port: 1
+    cipher: chacha20-ietf-poly1305
+    password: " fixture-subscription-secret "
+  - {name: subscription-tls, type: trojan, server: "边缘.p106.example", port: 65535, password: fixture-tls, udp: true}
+...
