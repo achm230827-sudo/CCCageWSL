@@ -153,19 +153,23 @@ static int proxy_open(unsigned char command, int family, const char *host, unsig
     request[4 + length] = (unsigned char)(port >> 8);
     request[5 + length] = (unsigned char)port;
     if (write_all(fd, request, 6 + length) != 0 || read_exact(fd, reply, sizeof(reply)) != 1
-        || reply[0] != 5 || reply[1] != want || reply[2] != 0 || reply[3] != 1) {
+        || reply[0] != 5 || reply[2] != 0 || reply[3] != 1) {
+        stop_at("p110-fail-open");
+    }
+    if (reply[1] != want) {
+#ifdef HOST_ROUTE_ACCEPTANCE
+        if (want == 2 && reply[1] == 0) {
+            stop_at(family == AF_UNSPEC ? "p118-hit-name" : "p118-hit-ip");
+        }
+#endif
         stop_at("p110-fail-open");
     }
     return fd;
 }
 
-static void roundtrip(int fd)
+static void roundtrip_data(int fd)
 {
-    const unsigned char hello[] = {'C', 'A', 'G', 'E', 0, '\r', '\n', '!'};
     unsigned char observed[8192], expected[sizeof(observed)];
-    if (read_exact(fd, observed, sizeof(hello)) != 1 || memcmp(observed, hello, sizeof(hello)) != 0) {
-        stop_at("p110-fail-hello");
-    }
     for (unsigned int block = 0; block < 16; ++block) {
         for (size_t i = 0; i < sizeof(expected); ++i) {
             expected[i] = (unsigned char)(i + block * 17);
@@ -175,6 +179,16 @@ static void roundtrip(int fd)
             stop_at("p110-fail-data");
         }
     }
+}
+
+static void roundtrip(int fd)
+{
+    const unsigned char hello[] = {'C', 'A', 'G', 'E', 0, '\r', '\n', '!'};
+    unsigned char observed[sizeof(hello)];
+    if (read_exact(fd, observed, sizeof(hello)) != 1 || memcmp(observed, hello, sizeof(hello)) != 0) {
+        stop_at("p110-fail-hello");
+    }
+    roundtrip_data(fd);
 }
 
 #ifdef BUSINESS_DNS
@@ -194,6 +208,7 @@ static bool lookup(const char *name, int family, const char *expected)
     return matches;
 }
 
+#ifndef RESOURCE_SAMPLING
 static size_t dns_query(unsigned char *bytes, const char *name)
 {
     const unsigned char header[12] = {0x70, 0x11, 1, 0, 0, 1};
@@ -211,12 +226,14 @@ static size_t dns_query(unsigned char *bytes, const char *name)
     memcpy(bytes + offset, a_in, sizeof(a_in));
     return offset + sizeof(a_in);
 }
+#endif
 
-#ifndef EGRESS_PERMIT
-static bool raw_dns(const char *name, bool tcp, unsigned char rcode)
+#if !defined(EGRESS_PERMIT) || defined(HOST_ROUTE_ACCEPTANCE)
+static bool raw_dns_type(const char *name, bool tcp, unsigned char type, unsigned char rcode)
 {
     unsigned char query[512], answer[512], size[2];
     size_t query_len = dns_query(query, name);
+    query[query_len - 3] = type;
     int fd;
     if (tcp) {
         fd = connect_to(AF_INET, "127.0.0.1", 53);
@@ -249,7 +266,15 @@ static bool raw_dns(const char *name, bool tcp, unsigned char rcode)
     }
     close(fd);
     if (received < (ssize_t)query_len || answer[0] != query[0] || answer[1] != query[1]
-        || (answer[2] & 0x80) == 0 || (answer[3] & 0x0f) != rcode) {
+        || (answer[2] & 0x80) == 0) {
+        return false;
+    }
+#ifdef HOST_ROUTE_ACCEPTANCE
+    if (rcode == 5 && (answer[3] & 0x0f) == 0 && (answer[6] != 0 || answer[7] != 0)) {
+        stop_at("p118-hit-dns");
+    }
+#endif
+    if ((answer[3] & 0x0f) != rcode) {
         return false;
     }
     if (rcode != 0) {
@@ -258,6 +283,13 @@ static bool raw_dns(const char *name, bool tcp, unsigned char rcode)
     const unsigned char allowed[] = {23, 45, 67, 89};
     return received == (ssize_t)query_len + 16 && answer[6] == 0 && answer[7] == 1
         && memcmp(answer + received - sizeof(allowed), allowed, sizeof(allowed)) == 0;
+}
+#endif
+
+#ifndef EGRESS_PERMIT
+static bool raw_dns(const char *name, bool tcp, unsigned char rcode)
+{
+    return raw_dns_type(name, tcp, 1, rcode);
 }
 
 #ifdef ONLINE_ACCEPTANCE
@@ -316,7 +348,7 @@ static void business_dns(void)
     close(proxy_open(1, AF_UNSPEC, "crossfamily.p111.test", 18443, 2));
 }
 #endif
-#else
+#elif !defined(RESOURCE_SAMPLING) && !defined(HOST_ROUTE_ACCEPTANCE)
 static int pending_dns(void)
 {
     unsigned char query[512];
@@ -325,7 +357,11 @@ static int pending_dns(void)
         .sin_family = AF_INET, .sin_port = htons(53), .sin_addr = {.s_addr = htonl(INADDR_LOOPBACK)}
     };
     int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+#ifdef DNS_FAULT_ACCEPTANCE
+    struct timeval timeout = {.tv_sec = 5};
+#else
     struct timeval timeout = {.tv_usec = 600000};
+#endif
     if (fd < 0 || connect(fd, (const struct sockaddr *)&endpoint, sizeof(endpoint)) != 0
         || setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) != 0
         || write_all(fd, query, length) != 0) {
@@ -336,7 +372,14 @@ static int pending_dns(void)
 #endif
 #endif
 
-static void probe(void)
+#ifdef ISOLATION_ACCEPTANCE
+#include "../p1-14/isolation.h"
+#endif
+#ifdef MANAGEMENT_ACCEPTANCE
+#include "../p1-15/management.h"
+#endif
+
+static void wait_for_channel(void)
 {
     record("p110-ready");
     for (unsigned int n = 0; access("/channel.start", F_OK) != 0; ++n) {
@@ -345,34 +388,33 @@ static void probe(void)
         }
         usleep(100000);
     }
+}
 
-    unsigned short protected_port, control_port;
-    FILE *port_file = fopen("/probe-port", "r");
-    if (port_file == NULL || fscanf(port_file, "%hu %hu", &protected_port, &control_port) != 2
-        || protected_port == 0 || control_port == 0) {
-        stop_at("p110-fail-port");
-    }
-    fclose(port_file);
+static void clear_proxy(void)
+{
     const char *proxy = getenv("ALL_PROXY");
 #ifdef BUSINESS_DNS
     const char *expected_proxy = "socks5h://127.0.0.1:1080";
 #else
     const char *expected_proxy = "socks5://127.0.0.1:1080";
 #endif
-    if (proxy == NULL || strcmp(proxy, expected_proxy) != 0 || unsetenv("ALL_PROXY") != 0
-        || !no_direct(protected_port, control_port)) {
+    if (proxy == NULL || strcmp(proxy, expected_proxy) != 0 || unsetenv("ALL_PROXY") != 0 || getenv("ALL_PROXY") != NULL) {
         stop_at("p110-fail-pre");
     }
-    if (signal(SIGPIPE, SIG_IGN) == SIG_ERR || access("/init", F_OK) == 0 || errno != ENOENT) {
-        stop_at("p110-fail-exec");
-    }
+}
+
 #if defined(EGRESS_PERMIT) || defined(ONLINE_ACCEPTANCE)
+static void check_before_permit(void)
+{
     if (!direct_denied(AF_INET, "127.0.0.1", 1080, ECONNREFUSED)
         || !direct_denied(AF_INET, "127.0.0.1", 53, ECONNREFUSED)) {
         stop_at("p110-fail-on");
     }
-    record("p112-offline");
+}
 #endif
+
+static void wait_for_proxy(void)
+{
     // Wait for the relay to bind. Each unsuccessful attempt is local to this namespace.
     int ready = -1;
     for (unsigned int n = 0; n < 50 && ready < 0; ++n) {
@@ -385,6 +427,77 @@ static void probe(void)
         stop_at("p110-fail-relay");
     }
     close(ready);
+}
+
+static void read_probe_ports(unsigned short *protected_port, unsigned short *control_port)
+{
+    FILE *port_file = fopen("/probe-port", "r");
+    if (port_file == NULL || fscanf(port_file, "%hu %hu", protected_port, control_port) != 2
+        || *protected_port == 0 || *control_port == 0) {
+        stop_at("p110-fail-port");
+    }
+    fclose(port_file);
+}
+
+#ifdef DNS_FAULT_ACCEPTANCE
+#include "../p1-16/dns-fault.h"
+#endif
+#ifdef RESOURCE_SAMPLING
+#include "../p1-17/resource.h"
+#endif
+#ifdef HOST_ROUTE_ACCEPTANCE
+#include "../p1-18/host-route.h"
+#endif
+
+static void probe(void)
+{
+    unsigned short protected_port, control_port;
+    wait_for_channel();
+    read_probe_ports(&protected_port, &control_port);
+    clear_proxy();
+    if (!no_direct(protected_port, control_port)) {
+        stop_at("p110-fail-pre");
+    }
+    if (signal(SIGPIPE, SIG_IGN) == SIG_ERR || access("/init", F_OK) == 0 || errno != ENOENT) {
+        stop_at("p110-fail-exec");
+    }
+#ifdef ISOLATION_ACCEPTANCE
+    check_isolation(true);
+#endif
+#ifdef MANAGEMENT_ACCEPTANCE
+    check_management(false);
+#endif
+#if defined(EGRESS_PERMIT) || defined(ONLINE_ACCEPTANCE)
+    check_before_permit();
+    record("p112-offline");
+#endif
+    wait_for_proxy();
+#ifdef RESOURCE_SAMPLING
+    resource_work(protected_port, control_port);
+#else
+#ifdef DNS_FAULT_ACCEPTANCE
+    wait_for_fault_stage("/p116-parent-ready");
+#endif
+#ifdef HOST_ROUTE_ACCEPTANCE
+    wait_for_host_route_stage("/p118-parent-ok");
+    check_windows_nonloopback();
+    record("p118-ok-c");
+    wait_for_host_route_stage("/p118-run");
+#endif
+#ifdef ISOLATION_ACCEPTANCE
+    check_isolation(false);
+    close(proxy_open(3, AF_INET, "23.45.67.89", 18443, 7));
+#endif
+#ifdef MANAGEMENT_ACCEPTANCE
+    check_management(true);
+    record("p115-child-ok");
+    for (unsigned int n = 0; access("/management.done", F_OK) != 0; ++n) {
+        if (n >= 100) {
+            stop_at("p115-err-wait");
+        }
+        usleep(100000);
+    }
+#endif
 
 #if !defined(EGRESS_PERMIT) && !defined(ONLINE_ACCEPTANCE)
     close(proxy_open(1, AF_INET, "127.0.0.1", protected_port, 2));
@@ -417,17 +530,24 @@ static void probe(void)
     if (!no_direct(protected_port, control_port)) {
         stop_at("p110-fail-live");
     }
-#ifdef EGRESS_PERMIT
+#ifdef DNS_FAULT_ACCEPTANCE
+    int dns_fd = access("/p116-idle-dns", F_OK) == 0 ? -1 : pending_dns();
+#elif defined(EGRESS_PERMIT) && !defined(HOST_ROUTE_ACCEPTANCE)
     int dns_fd = pending_dns();
 #endif
     record("p110-flow-ok");
+#ifdef DNS_FAULT_ACCEPTANCE
+    if (dns_fd >= 0) {
+        check_fault_dns(dns_fd, flow);
+    }
+#endif
     unsigned char after;
     ssize_t received = read(flow, &after, 1);
     if (received != 0 && !(received < 0 && errno == ECONNRESET)) {
         stop_at("p110-fail-eof");
     }
     close(flow);
-#ifdef EGRESS_PERMIT
+#if defined(EGRESS_PERMIT) && !defined(DNS_FAULT_ACCEPTANCE) && !defined(HOST_ROUTE_ACCEPTANCE)
     if (read(dns_fd, &after, 1) >= 0) {
         stop_at("p110-fail-late");
     }
@@ -444,6 +564,7 @@ static void probe(void)
     }
 #endif
     stop_at("p110-done");
+#endif
 }
 
 int main(void)
@@ -455,6 +576,31 @@ int main(void)
     if (child == 0) {
         probe();
     }
+#ifdef RESOURCE_SAMPLING
+    resource_parent();
+#endif
+#ifdef DNS_FAULT_ACCEPTANCE
+    fault_parent();
+#endif
+#ifdef HOST_ROUTE_ACCEPTANCE
+    windows_nonloopback_parent();
+#endif
+#ifdef ISOLATION_ACCEPTANCE
+    wait_for_channel();
+    clear_proxy();
+    check_isolation(true);
+#ifdef MANAGEMENT_ACCEPTANCE
+    check_management(false);
+#endif
+    check_before_permit();
+    record("p114-parent-off");
+    wait_for_proxy();
+    check_isolation(false);
+#ifdef MANAGEMENT_ACCEPTANCE
+    check_management(true);
+#endif
+    stop_at("p114-parent-ok");
+#endif
     for (;;) {
         pause();
     }

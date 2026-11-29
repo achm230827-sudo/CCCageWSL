@@ -27,7 +27,8 @@ internal sealed class BusinessDns(MihomoGateway gateway, BootstrapAddressPolicy 
         }
     }
 
-    internal async Task<byte[]> AnswerAsync(ReadOnlyMemory<byte> request, bool tcp, CancellationToken cancellation)
+    internal async Task<byte[]> AnswerAsync(ReadOnlyMemory<byte> request, bool tcp, CancellationToken cancellation,
+        Action? upstreamUnavailable = null)
     {
         DnsWire.Question question;
         try
@@ -41,7 +42,7 @@ internal sealed class BusinessDns(MihomoGateway gateway, BootstrapAddressPolicy 
 
         try
         {
-            var verified = await QueryAsync(question.Name, question.Type, cancellation);
+            var verified = await QueryAsync(question.Name, question.Type, cancellation, upstreamUnavailable);
             return DnsWire.Reply(question, verified, tcp: tcp);
         }
         catch (BootstrapNetworkException error) when (error.Code == "protected_address")
@@ -54,13 +55,14 @@ internal sealed class BusinessDns(MihomoGateway gateway, BootstrapAddressPolicy 
         }
     }
 
-    internal async Task<IPEndPoint?> ResolveEndpointAsync(string name, ushort port, CancellationToken cancellation)
+    internal async Task<IPEndPoint?> ResolveEndpointAsync(string name, ushort port, CancellationToken cancellation,
+        Action? upstreamUnavailable = null)
     {
         try
         {
             string qualified = DnsWire.RequireName(name);
-            var v4 = await QueryAsync(qualified, DnsWire.A, cancellation);
-            var v6 = await QueryAsync(qualified, DnsWire.Aaaa, cancellation);
+            var v4 = await QueryAsync(qualified, DnsWire.A, cancellation, upstreamUnavailable);
+            var v6 = await QueryAsync(qualified, DnsWire.Aaaa, cancellation, upstreamUnavailable);
             RequireActive();
             return new IPEndPoint(addresses.Select([.. v4, .. v6]), port);
         }
@@ -70,7 +72,8 @@ internal sealed class BusinessDns(MihomoGateway gateway, BootstrapAddressPolicy 
         }
     }
 
-    private async Task<IPAddress[]> QueryAsync(string name, ushort type, CancellationToken cancellation)
+    private async Task<IPAddress[]> QueryAsync(string name, ushort type, CancellationToken cancellation,
+        Action? upstreamUnavailable = null)
     {
         RequireActive();
         var endpoint = fixture is null ? new IPEndPoint(addresses.RequireExternal(gateway.DnsAddress), 443) : fixture.Endpoint;
@@ -127,16 +130,31 @@ internal sealed class BusinessDns(MihomoGateway gateway, BootstrapAddressPolicy 
         };
         post.Content.Headers.ContentType = new MediaTypeHeaderValue(MediaType);
         post.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaType));
-        using var reply = await client.SendAsync(post, HttpCompletionOption.ResponseHeadersRead, token);
-        if (reply.StatusCode != HttpStatusCode.OK
-            || !string.Equals(reply.Content.Headers.ContentType?.MediaType, MediaType, StringComparison.OrdinalIgnoreCase)
-            || reply.Content.Headers.ContentEncoding.Count != 0 || reply.Content.Headers.ContentLength > DnsWire.MaxMessage)
-        {
-            throw new InvalidDataException("The fixed DoH endpoint returned an invalid response.");
-        }
-        using var body = await reply.Content.ReadAsStreamAsync(token);
         var bytes = new byte[DnsWire.MaxMessage + 1];
-        int length = await body.ReadAtLeastAsync(bytes, bytes.Length, false, token);
+        int length;
+        try
+        {
+            using var reply = await client.SendAsync(post, HttpCompletionOption.ResponseHeadersRead, token);
+            if ((int)reply.StatusCode >= 500)
+            {
+                throw new HttpRequestException("The fixed DoH endpoint is unavailable.", null, reply.StatusCode);
+            }
+            if (reply.StatusCode != HttpStatusCode.OK
+                || !string.Equals(reply.Content.Headers.ContentType?.MediaType, MediaType, StringComparison.OrdinalIgnoreCase)
+                || reply.Content.Headers.ContentEncoding.Count != 0 || reply.Content.Headers.ContentLength > DnsWire.MaxMessage)
+            {
+                throw new InvalidDataException("The fixed DoH endpoint returned an invalid response.");
+            }
+
+            using var body = await reply.Content.ReadAsStreamAsync(token);
+            length = await body.ReadAtLeastAsync(bytes, bytes.Length, false, token);
+        }
+        catch (Exception error) when (!cancellation.IsCancellationRequested
+            && error is HttpRequestException or IOException or SocketException or OperationCanceledException)
+        {
+            upstreamUnavailable?.Invoke();
+            throw;
+        }
         var verified = DnsWire.ReadAnswer(bytes.AsSpan(0, length), query, addresses);
         RequireActive();
         token.ThrowIfCancellationRequested();

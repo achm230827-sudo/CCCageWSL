@@ -57,6 +57,7 @@ internal sealed class BusinessChannel
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellation, permit?.Token ?? default);
         var token = lifetime.Token;
         using var outputGate = new SemaphoreSlim(1);
+        Action? dnsUnavailable = permit is null ? null : () => permit.Fail(EgressFault.DnsUnavailable);
         Func<Task<Frame?>> read = () => ReadFrameAsync(input, token);
         if (permit is not null)
         {
@@ -101,7 +102,7 @@ internal sealed class BusinessChannel
             }
             verifyOwnership();
             permit.RequireOnline(permit.Transport, gateway);
-            var reply = await dns.AnswerAsync(frame.Body.AsMemory(1), tcp: frame.Body[0] == 1, token);
+            var reply = await dns.AnswerAsync(frame.Body.AsMemory(1), tcp: frame.Body[0] == 1, token, dnsUnavailable);
             verifyOwnership();
             await SendAsync(Kind.DnsReply, reply);
             ++DnsRequests;
@@ -135,7 +136,7 @@ internal sealed class BusinessChannel
 
                 verifyOwnership();
                 permit.RequireOnline(permit.Transport, gateway);
-                var target = domain is not null ? await dns!.ResolveEndpointAsync(domain, port, token) : literal;
+                var target = domain is not null ? await dns!.ResolveEndpointAsync(domain, port, token, dnsUnavailable) : literal;
                 verifyOwnership();
                 permit.RequireOnline(permit.Transport, gateway);
                 using var socket = target is not null ? await OpenAsync(target, token) : null;

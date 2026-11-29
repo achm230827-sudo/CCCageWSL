@@ -70,7 +70,7 @@ if [ "$mode" = business ]; then
     protected_port=${10}
     control_port=${11}
     dns_mode=${12}
-    case "$dns_mode" in tcp|dns|permit|online) ;; *) exit 2 ;; esac
+    case "$dns_mode" in tcp|dns|permit|online|isolation|management|dns-fault|dns-idle|resources|host-route) ;; *) exit 2 ;; esac
     for number in "$bundle_size" "$protected_port" "$control_port"; do
         case "$number" in ""|*[!0-9]*) exit 2 ;; esac
     done
@@ -99,12 +99,55 @@ if [ "$mode" = business ]; then
     printf '%s  relay\n' "$relay_digest" | sha256sum -c - >/dev/null
     printf '%s %s\n' "$protected_port" "$control_port" > rootfs/probe-port
     chmod 0444 rootfs/probe-port
-    if [ "$dns_mode" = online ]; then
+    if [ "$dns_mode" = online ] || [ "$dns_mode" = isolation ] || [ "$dns_mode" = management ]; then
         lan_port=${13}
         case "$lan_port" in ""|*[!0-9]*) exit 2 ;; esac
         [ "$lan_port" -gt 1024 ] && [ "$lan_port" -le 65535 ]
         printf '%s\n' "$lan_port" > rootfs/lan-port
         chmod 0444 rootfs/lan-port
+    fi
+    if [ "$dns_mode" = isolation ] || [ "$dns_mode" = management ]; then
+        sha256sum -c isolation.sha256
+        mv windows-marker.exe isolation-endpoints rootfs/
+        chmod 0555 rootfs/windows-marker.exe
+        chmod 0444 rootfs/isolation-endpoints
+        awk '
+            /^\[/ { section=$0 }
+            section == "[interop]" && /^enabled=false$/ { disabled++ }
+            section == "[interop]" && /^appendWindowsPath=false$/ { disabled++ }
+            section == "[automount]" && /^enabled=false$/ { disabled++ }
+            section == "[automount]" && /^mountFsTab=false$/ { disabled++ }
+            END { if (disabled != 4) exit 1 }
+        ' /etc/wsl.conf
+        printf 'P114_WSL_CONFIG interop=off automount=off\n'
+    fi
+    if [ "$dns_mode" = management ]; then
+        sha256sum -c management.sha256
+        mv management-inputs rootfs/
+        chmod 0444 rootfs/management-inputs
+    fi
+    if [ "$dns_mode" = host-route ]; then
+        sha256sum -c host-route.sha256
+        mv host-route-inputs rootfs/
+        chmod 0444 rootfs/host-route-inputs
+    fi
+    if [ "$dns_mode" = dns-idle ]; then
+        : > rootfs/p116-idle-dns
+    fi
+    if [ "$dns_mode" = resources ]; then
+        p117_input="$base/p117-input"
+        [ ! -L "$p117_input" ]
+        p117_state=retained
+        if [ ! -e "$p117_input" ]; then
+            (set -C; dd if=/dev/zero bs=65536 count=64 > "$p117_input" 2>/dev/null)
+            chmod 0444 "$p117_input"
+            p117_state=created
+        fi
+        [ "$(stat -c '%u:%g:%a:%s' "$p117_input")" = '0:0:444:4194304' ]
+        p117_hash=$(sha256sum "$p117_input")
+        [ "${p117_hash%% *}" = bb9f8df61474d25e71fa00722318cd387396ca1736605e1248821cc0de3d3af8 ]
+        ln "$p117_input" rootfs/p117-input
+        printf 'P117_INPUT %s inode=%s bytes=4194304 sha256=%s\n' "$p117_state" "$(stat -c '%i' "$p117_input")" "${p117_hash%% *}"
     fi
     if [ "$dns_mode" != tcp ]; then
         mkdir -m 0755 rootfs/etc

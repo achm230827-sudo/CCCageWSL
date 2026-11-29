@@ -411,6 +411,7 @@ internal static class MihomoRuntimeTests
         private readonly CancellationTokenSource stop = new();
         private readonly ConcurrentDictionary<int, int> connections = new();
         private readonly ConcurrentDictionary<int, int> closed = new();
+        private readonly ConcurrentDictionary<int, long> received = new();
         private readonly byte[]? greeting;
         private readonly Task accept;
 
@@ -424,6 +425,7 @@ internal static class MihomoRuntimeTests
         internal int Total => connections.Values.Sum();
         internal int Count(int pid) => connections.GetValueOrDefault(pid);
         internal int Closed(int pid) => closed.GetValueOrDefault(pid);
+        internal long Received(int pid) => received.GetValueOrDefault(pid);
 
         private async Task AcceptAsync()
         {
@@ -449,7 +451,8 @@ internal static class MihomoRuntimeTests
                 await Task.Delay(10, stop.Token);
                 origin = WindowsLoopback.PeerOwner(client);
             }
-            connections.AddOrUpdate(origin ?? -1, 1, (_, count) => count + 1);
+            int pid = origin ?? -1;
+            connections.AddOrUpdate(pid, 1, (_, count) => count + 1);
             byte[] buffer = new byte[8192];
             try
             {
@@ -460,11 +463,12 @@ internal static class MihomoRuntimeTests
                 int copied;
                 while ((copied = await stream.ReadAsync(buffer, stop.Token)) != 0)
                 {
+                    received.AddOrUpdate(pid, copied, (_, count) => count + copied);
                     await stream.WriteAsync(buffer.AsMemory(0, copied), stop.Token);
                 }
             }
             catch (Exception error) when (error is IOException or OperationCanceledException) { }
-            finally { closed.AddOrUpdate(origin ?? -1, 1, (_, count) => count + 1); }
+            finally { closed.AddOrUpdate(pid, 1, (_, count) => count + 1); }
         }
 
         public async ValueTask DisposeAsync()

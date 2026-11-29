@@ -119,7 +119,7 @@ internal static class WslTestDistribution
                     }
                     ushort controlPort = ushort.Parse(config.Split(' ')[1], CultureInfo.InvariantCulture);
                     await lifecycle.RunBusinessFixtureAsync(business.Gateway, business.Echo, controlPort, business.Cancellation,
-                        business.Egress, protectedPorts);
+                        business.Egress, protectedPorts, business.Egress.CheckIsolation ? config : null);
                     Report(record, name, "Stopped", relativeDirectory);
                 }
                 else if (operation != "stop")

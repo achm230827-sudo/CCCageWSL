@@ -27,9 +27,44 @@ if (OperatingSystem.IsWindows() && args is ["wsl-egress-permit", var permitExecu
     return await EgressPolicyTests.RunAsync(permitExecutable, permitRoot);
 }
 
+if (OperatingSystem.IsWindows() && args is ["wsl-dns-fault", var faultExecutable, var faultRoot])
+{
+    return await EgressPolicyTests.RunAsync(faultExecutable, faultRoot, EgressPolicyTests.Mode.DnsFault);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-network-faults", var networkExecutable, var networkRoot])
+{
+    return await EgressPolicyTests.RunAsync(networkExecutable, networkRoot, EgressPolicyTests.Mode.NetworkFaults);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-resource-sampling", var resourceExe, var resourceHome, var output, var product, var control])
+{
+    return await WslResourceTests.RunAsync(resourceExe, resourceHome, output, product, control);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-resource-worker", var workerExe, var workerHome])
+{
+    return await WslResourceTests.RunWorkerAsync(workerExe, workerHome);
+}
+
 if (OperatingSystem.IsWindows() && args is ["wsl-business-online", var onlineExecutable, var onlineRoot])
 {
     return await WslOnlineAcceptanceTests.RunAsync(onlineExecutable, onlineRoot);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-isolation", var isolationExecutable, var isolationRoot])
+{
+    return await WslOnlineAcceptanceTests.RunAsync(isolationExecutable, isolationRoot, isolation: true);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-management-permissions", var managementExecutable, var managementRoot])
+{
+    return await WslOnlineAcceptanceTests.RunAsync(managementExecutable, managementRoot, isolation: true, management: true);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-host-route", var hostRouteExecutable, var hostRouteRoot])
+{
+    return await WslHostRouteTests.RunAsync(hostRouteExecutable, hostRouteRoot);
 }
 
 if (OperatingSystem.IsWindows() && args is ["bootstrap-network"])

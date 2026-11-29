@@ -1,6 +1,7 @@
 #Requires -Version 7.4
 
-param([switch]$Offline, [switch]$Business, [switch]$BusinessDns, [switch]$Permit, [switch]$Online)
+param([switch]$Offline, [switch]$Business, [switch]$BusinessDns, [switch]$Permit, [switch]$Online, [switch]$Isolation,
+    [switch]$Management, [switch]$DnsFault, [switch]$Resources, [switch]$HostRoute)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -37,7 +38,7 @@ if ($Offline) {
     & $zig cc @flags -o (Join-Path $offlineCache 'probe') $source
 }
 
-if ($Business -or $BusinessDns -or $Permit -or $Online) {
+if ($Business -or $BusinessDns -or $Permit -or $Online -or $Isolation -or $Management -or $DnsFault -or $Resources -or $HostRoute) {
     $businessCache = Join-Path $repo '.artifacts/P1-10'
     New-Item -ItemType Directory -Path $businessCache -Force | Out-Null
     foreach ($program in 'relay', 'probe') {
@@ -56,12 +57,42 @@ if ($Business -or $BusinessDns -or $Permit -or $Online) {
         $source = Join-Path $repo 'fixtures/p1-10/probe.c'
         & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -DBUSINESS_DNS -DEGRESS_PERMIT -o (Join-Path $permitCache 'probe') $source
     }
-    if ($Online) {
+    if ($Online -or $Isolation -or $Management) {
         $onlineCache = Join-Path $repo '.artifacts/P1-13'
         New-Item -ItemType Directory -Path $onlineCache -Force | Out-Null
         $source = Join-Path $repo 'fixtures/p1-10/probe.c'
         $flags = @('-target', 'x86_64-linux-musl', '-static', '-std=c17', '-O2', '-Wall', '-Wextra', '-Werror')
         & $zig cc @flags -DBUSINESS_DNS -DONLINE_ACCEPTANCE -o (Join-Path $onlineCache 'probe') $source
         & $zig cc @flags -o (Join-Path $onlineCache 'protected') (Join-Path $repo 'fixtures/p1-13/protected.c')
+    }
+    if ($Isolation -or $Management) {
+        $isolationCache = Join-Path $repo '.artifacts/P1-14'
+        New-Item -ItemType Directory -Path $isolationCache -Force | Out-Null
+        & $zig cc @flags -DBUSINESS_DNS -DONLINE_ACCEPTANCE -DISOLATION_ACCEPTANCE -o (Join-Path $isolationCache 'probe') $source
+        & $zig cc @flags -o (Join-Path $isolationCache 'interop-trace') (Join-Path $repo 'fixtures/p1-14/interop-trace.c')
+        & $zig cc -target x86_64-windows-gnu -O2 -Wall -Wextra -Werror -o (Join-Path $isolationCache 'windows-marker.exe') (Join-Path $repo 'fixtures/p1-14/windows-marker.c')
+    }
+    if ($Management) {
+        $managementCache = Join-Path $repo '.artifacts/P1-15'
+        New-Item -ItemType Directory -Path $managementCache -Force | Out-Null
+        & $zig cc @flags -DBUSINESS_DNS -DONLINE_ACCEPTANCE -DISOLATION_ACCEPTANCE -DMANAGEMENT_ACCEPTANCE -o (Join-Path $managementCache 'probe') $source
+    }
+    if ($DnsFault) {
+        $dnsFaultCache = Join-Path $repo '.artifacts/P1-16'
+        New-Item -ItemType Directory -Path $dnsFaultCache -Force | Out-Null
+        $source = Join-Path $repo 'fixtures/p1-10/probe.c'
+        & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -DBUSINESS_DNS -DEGRESS_PERMIT -DDNS_FAULT_ACCEPTANCE -o (Join-Path $dnsFaultCache 'probe') $source
+    }
+    if ($Resources) {
+        $resourceCache = Join-Path $repo '.artifacts/P1-17'
+        New-Item -ItemType Directory -Path $resourceCache -Force | Out-Null
+        $source = Join-Path $repo 'fixtures/p1-10/probe.c'
+        & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -DBUSINESS_DNS -DEGRESS_PERMIT -DRESOURCE_SAMPLING -o (Join-Path $resourceCache 'probe') $source
+    }
+    if ($HostRoute) {
+        $routeCache = Join-Path $repo '.artifacts/P1-18'
+        New-Item -ItemType Directory -Path $routeCache -Force | Out-Null
+        $source = Join-Path $repo 'fixtures/p1-10/probe.c'
+        & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -DBUSINESS_DNS -DEGRESS_PERMIT -DHOST_ROUTE_ACCEPTANCE -o (Join-Path $routeCache 'probe') $source
     }
 }

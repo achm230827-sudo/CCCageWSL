@@ -18,5 +18,6 @@
     <EmbeddedResource Include="../../fixtures/p1-05/control.sh" LogicalName="P105.control.sh" />
     <EmbeddedResource Include="../../fixtures/p1-10/business.sh" LogicalName="P110.business.sh" />
     <EmbeddedResource Include="../../fixtures/p1-13/protected.sh" LogicalName="P113.protected.sh" />
+    <EmbeddedResource Include="../../fixtures/p1-17/resource.sh" LogicalName="P117.resource.sh" />
   </ItemGroup>
 </Project>

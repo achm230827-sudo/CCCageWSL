@@ -30,19 +30,8 @@ internal static class ManagementChannel
 
         try
         {
-            using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
-            var owner = ManagementIdentity.Read(identity);
-            var instanceId = Guid.NewGuid();
-            string pipeName = $"cccagewsl-management-{Guid.NewGuid():N}";
-            using var pipe = CreatePipe(pipeName, owner.LogonSid);
-            Console.WriteLine(JsonSerializer.Serialize(new { pipeName, instanceId }));
-
-            while (!shutdown.IsCancellationRequested)
-            {
-                await pipe.WaitForConnectionAsync(shutdown.Token);
-                await ServeConnectionAsync(pipe, owner, instanceId, shutdown.Token);
-            }
-
+            await ServeAsync((pipeName, instanceId) => Console.WriteLine(JsonSerializer.Serialize(new { pipeName, instanceId })),
+                shutdown.Token);
             return 0;
         }
         catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
@@ -58,6 +47,28 @@ internal static class ManagementChannel
         {
             Console.CancelKeyPress -= cancel;
         }
+    }
+
+    internal static async Task<int> ServeAsync(Action<string, Guid> ready, CancellationToken shutdown)
+    {
+        var owner = ManagementIdentity.ReadCurrentHost();
+        var instanceId = Guid.NewGuid();
+        string pipeName = $"cccagewsl-management-{Guid.NewGuid():N}";
+        using var pipe = CreatePipe(pipeName, owner.LogonSid);
+        ready(pipeName, instanceId);
+
+        int accepted = 0;
+        try
+        {
+            while (!shutdown.IsCancellationRequested)
+            {
+                await pipe.WaitForConnectionAsync(shutdown);
+                ++accepted;
+                await ServeConnectionAsync(pipe, owner, instanceId, shutdown);
+            }
+        }
+        catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { }
+        return accepted;
     }
 
     private static NamedPipeServerStream CreatePipe(string name, SecurityIdentifier logonSid)

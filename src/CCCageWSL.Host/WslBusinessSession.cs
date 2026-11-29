@@ -5,11 +5,22 @@ using System.Text;
 
 namespace CCCageWSL.Host;
 
+internal sealed record WslManagementProbe(Guid InstanceId, ushort ControllerPort, ushort GatewayPort,
+    ushort SubscriptionPort, string CredentialPath);
+
+internal sealed record WslHostRouteProbe(IPEndPoint V4, IPEndPoint V6);
+
+[SupportedOSPlatform("windows")]
+internal sealed record WslNetworkFaultProbe(EgressFault[] ExpectedFaults, Func<CancellationToken, Task>? Trigger = null,
+    Func<CancellationToken, Task>? DuringVerification = null, bool HoldDns = true);
+
 [SupportedOSPlatform("windows")]
 internal sealed record WslEgressFixture(EgressPolicy Policy, BusinessDnsFixture Upstream, bool EnableDns, bool Recovery = false,
     EgressFault Inject = EgressFault.None, Func<CancellationToken, Task>? WaitForPendingDns = null,
     Func<CancellationToken, Task>? ChangeConfiguration = null, Action<EgressPolicy.Permit>? ObservePermit = null,
-    ushort? ProtectedWindowsPort = null);
+    ushort? ProtectedWindowsPort = null, bool CheckIsolation = false, Action? BeforePermit = null,
+    WslManagementProbe? Management = null, WslNetworkFaultProbe? NetworkFault = null, Action<string>? ObserveResources = null,
+    WslHostRouteProbe? HostRoute = null);
 
 [SupportedOSPlatform("windows")]
 internal static class WslBusinessSession
@@ -29,10 +40,17 @@ internal static class WslBusinessSession
         var flowVerified = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var offlineVerified = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var relayExited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var diagnostics = ReadEvidenceAsync(launcher.StandardError, flowVerified, offlineVerified, relayExited);
+        var probeFailed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var diagnostics = ReadEvidenceAsync(launcher.StandardError, flowVerified, offlineVerified, relayExited, probeFailed, fixture.ObserveResources);
         Task launcherExit = launcher.WaitForExitAsync(token);
-        bool inject = fixture.Inject != EgressFault.None;
+        bool inspectFault = fixture.NetworkFault is not null;
+        bool inject = inspectFault || fixture.Inject != EgressFault.None;
+        bool holdDns = inject && fixture.NetworkFault?.HoldDns != false;
         bool online = fixture.ProtectedWindowsPort.HasValue;
+        bool resources = fixture.ObserveResources is not null;
+        bool hostRoute = fixture.HostRoute is not null;
+        int managementDenials = fixture.Management is null ? 0 : 6;
+        int managementDns = fixture.Management is null ? 0 : 4;
         int unknown = 0;
         using var controller = CancellationTokenSource.CreateLinkedTokenSource(token);
         Task heartbeats = PulseAsync(fixture.Policy, controller.Token);
@@ -45,21 +63,40 @@ internal static class WslBusinessSession
                 toLinux, verifyOwnership,
                 () => Volatile.Read(ref unknown) == 0 ? !relayExited.Task.IsCompleted && !launcher.HasExited : null,
                 token).WaitAsync(token);
-            if (inject || online)
+            if (inject || online || resources || hostRoute)
             {
-                await offlineVerified.Task.WaitAsync(token);
+                Task offline = await Task.WhenAny(offlineVerified.Task, launcherExit, probeFailed.Task).WaitAsync(token);
+                RejectProbeFailure(probeFailed.Task);
+                if (offline != offlineVerified.Task)
+                {
+                    throw new IOException("The guarded launch ended before its offline check completed.");
+                }
             }
-            permit = await fixture.Policy.VerifyAsync(transport, gateway, gateway.Selected, gateway.ConfigurationVersion,
+            fixture.ObserveResources?.Invoke("P117_READY");
+            fixture.BeforePermit?.Invoke();
+            var verification = fixture.Policy.VerifyAsync(transport, gateway, gateway.Selected, gateway.ConfigurationVersion,
                 new EgressDnsProbe("lease-check.p112.test", FixtureTarget.Address), fixture.Upstream, fixture.Recovery, token);
+            if (fixture.NetworkFault?.DuringVerification is { } duringVerification)
+            {
+                await duringVerification(token);
+            }
+            permit = await verification;
             fixture.ObservePermit?.Invoke(permit);
             Console.WriteLine($"CHANNEL registration={registration:D} generation={generation:N} wslPid={launcherPid} "
                 + $"corePid={gateway.Process.Id} node={gateway.SelectedName}");
             Console.WriteLine($"PERMIT online revision={gateway.ConfigurationVersion:N} recovery={fixture.Recovery}");
-            var channel = new BusinessChannel(gateway, target => target.Equals(FixtureTarget) ? echo : null,
+            fixture.ObserveResources?.Invoke($"P117_ONLINE {launcherPid} {gateway.Process.Id}");
+            int fixtureMappings = 0;
+            var channel = new BusinessChannel(gateway, target =>
+                {
+                    ++fixtureMappings;
+                    return target.Equals(FixtureTarget) ? echo : null;
+                },
                 enableDns: fixture.EnableDns, dnsFixture: fixture.Upstream);
             var serve = channel.ServeAsync(fromLinux, toLinux, verifyOwnership, token, permit);
             Task revoked = Task.Delay(Timeout.InfiniteTimeSpan, permit.Token);
-            var first = await Task.WhenAny(serve, flowVerified.Task, launcherExit, revoked).WaitAsync(token);
+            var first = await Task.WhenAny(serve, flowVerified.Task, launcherExit, revoked, probeFailed.Task).WaitAsync(token);
+            RejectProbeFailure(probeFailed.Task);
             if (first == serve)
             {
                 await serve;
@@ -74,13 +111,19 @@ internal static class WslBusinessSession
                 throw new IOException("The independent WSL control no longer completed its connection and DNS checks.");
             }
 
-            if (inject)
+            if (holdDns)
             {
                 await fixture.WaitForPendingDns!(token);
             }
             long faultAt = Stopwatch.GetTimestamp();
+            if (fixture.NetworkFault?.Trigger is { } trigger)
+            {
+                await trigger(token);
+            }
             switch (fixture.Inject)
             {
+                case EgressFault.None when inspectFault:
+                    break;
                 case EgressFault.ConfigurationChanged:
                     await fixture.ChangeConfiguration!(token);
                     break;
@@ -99,14 +142,40 @@ internal static class WslBusinessSession
                     await transport.CloseOutputAsync().WaitAsync(token);
                     break;
             }
+            if (inspectFault)
+            {
+                Task faultEvent = await Task.WhenAny(revoked, probeFailed.Task, launcherExit).WaitAsync(TimeSpan.FromSeconds(15), token);
+                if (faultEvent == probeFailed.Task
+                    && HasLine(probeFailed.Task.Result, "P116_BYPASS held-tcp=echoed dns=servfail"))
+                {
+                    Console.WriteLine($"P116_HOST_DENIAL_FAILED elapsedMs={Stopwatch.GetElapsedTime(faultAt).TotalMilliseconds:F0} "
+                        + $"state={fixture.Policy.Status.State} permitCancelled={permit.Token.IsCancellationRequested} "
+                        + $"coreAlive={gateway.IsAvailable} opened={channel.Opened} dnsReplies={channel.DnsRequests} "
+                        + $"toPeer={channel.ToPeer} fromPeer={channel.FromPeer}");
+                }
+                RejectProbeFailure(probeFailed.Task);
+                if (faultEvent != revoked && !permit.Token.IsCancellationRequested)
+                {
+                    throw new IOException("The workload ended without an observed egress revocation.");
+                }
+            }
             try { await revoked.WaitAsync(token); }
             catch (OperationCanceledException) when (permit.Token.IsCancellationRequested) { }
             double revokedMs = Stopwatch.GetElapsedTime(faultAt).TotalMilliseconds;
 
-            var expected = inject ? fixture.Inject : EgressFault.ChannelDisconnected;
-            if (fixture.Policy.Status != new EgressStatus(EgressState.Fault, expected))
+            var expected = fixture.NetworkFault?.ExpectedFaults ?? [inject ? fixture.Inject : EgressFault.ChannelDisconnected];
+            var status = fixture.Policy.Status;
+            if (status.State != EgressState.Fault || !expected.Contains(status.Fault))
             {
-                throw new IOException("The host did not revoke the expected egress permission.");
+                throw new IOException($"The host did not revoke the expected egress permission. Observed {status}.");
+            }
+            if (inspectFault)
+            {
+                Console.WriteLine("CASE independent WSL while the product egress is revoked");
+                if (await WslTestDistribution.RunControlAsync("sample").WaitAsync(token) != 0)
+                {
+                    throw new IOException("The independent WSL control failed after the product fault.");
+                }
             }
             await transport.CloseOutputAsync().WaitAsync(token);
             try
@@ -125,13 +194,25 @@ internal static class WslBusinessSession
             verifyOwnership();
             if (launcher.ExitCode != 0 || !HasLine(report, "P110_DISCONNECTED no-proxy=blocked")
                 || !HasLine(report, $"READY {generation:N}") || channel.Opened != 1
-                || channel.Denied != (inject ? 0 : online || !fixture.EnableDns ? 6 : 9)
-                || channel.DnsRequests != (fixture.EnableDns && !inject ? online ? 6 : 8 : 0)
-                || online && (channel.ProtectedTargetsDenied != 3
+                || channel.Denied != (hostRoute ? 8 : inject || resources ? 0 : online || !fixture.EnableDns ? 6 : 9) + managementDenials
+                || channel.DnsRequests != (hostRoute ? 4 : resources ? 10 : inspectFault ? 1 : fixture.EnableDns && !inject ? online ? 6 : 8 : 0) + managementDns
+                || online && (channel.ProtectedTargetsDenied != 3 + managementDenials
                     || !HasLine(report, "P113_PROTECTED_DENIED direct=3 socks-ip=3 socks-name=3 dns=3"))
+                || fixture.CheckIsolation && (!HasLine(report, "P114_WSL_CONFIG interop=off automount=off")
+                    || !HasLine(report, "P114_INTEROP phase=offline workload=denied child=denied")
+                    || !HasLine(report, "P114_INTEROP phase=online workload=denied child=denied")
+                    || !HasLine(report, "P114_OFFLINE workload=pass child=pass")
+                    || !HasLine(report, "P114_ONLINE workload=pass child=pass udp-associate=denied"))
+                || fixture.Management is not null && (!HasLine(report, "P115_OFFLINE workload=pass child=pass direct-denials=6 file-denials=2")
+                    || !HasLine(report, "P115_ONLINE workload=pass child=pass direct-denials=6 proxy-denials=6 file-denials=2 message-denials=12"))
+                || hostRoute && (channel.ProtectedTargetsDenied != 4 || fixtureMappings != 1
+                    || !HasLine(report, "P118_DENIED workload=pass child=pass family=ipv4,ipv6 direct=4 socks-ip=4 socks-name=4 dns=4"))
                 || fixture.EnableDns && !HasLine(report, "P111_DNS_OFFLINE no-resolver=reachable")
-                || inject && !HasLine(report, "P112_INFLIGHT_DISCARDED")
-                || channel.ToPeer != 131072 || channel.FromPeer != 131080)
+                || inspectFault && (!HasLine(report, "P116_PARENT_DNS selected-answer=verified")
+                    || !HasLine(report, "P116_DENIED workload=pass child=pass"))
+                || holdDns && !HasLine(report, "P112_INFLIGHT_DISCARDED")
+                || !holdDns && inspectFault && !HasLine(report, "P116_IDLE_DNS workload-query=absent")
+                || channel.ToPeer != (resources ? 1179648 : 131072) || channel.FromPeer != channel.ToPeer + 8)
             {
                 throw new IOException("The bound business flow or disconnection evidence was incomplete.");
             }
@@ -145,9 +226,14 @@ internal static class WslBusinessSession
             {
                 Console.WriteLine($"PASS gateway address policy denied {channel.ProtectedTargetsDenied} live IP requests before fixture mapping");
             }
+            if (hostRoute)
+            {
+                Console.WriteLine($"P118_GATEWAY ipDeniedBeforeMapping={channel.ProtectedTargetsDenied} totalDenied={channel.Denied} "
+                    + $"dnsReplies={channel.DnsRequests} fixtureMappings={fixtureMappings} businessOpened={channel.Opened}");
+            }
             if (inject)
             {
-                Console.WriteLine($"PASS permit revoked fault={expected} revokedMs={revokedMs:F0} guestMs={Stopwatch.GetElapsedTime(faultAt).TotalMilliseconds:F0}");
+                Console.WriteLine($"PASS permit revoked fault={status.Fault} revokedMs={revokedMs:F0} guestMs={Stopwatch.GetElapsedTime(faultAt).TotalMilliseconds:F0}");
             }
         }
         catch
@@ -186,7 +272,8 @@ internal static class WslBusinessSession
     }
 
     private static async Task<string> ReadEvidenceAsync(StreamReader reader, TaskCompletionSource flowVerified,
-        TaskCompletionSource offlineVerified, TaskCompletionSource relayExited)
+        TaskCompletionSource offlineVerified, TaskCompletionSource relayExited, TaskCompletionSource<string> probeFailed,
+        Action<string>? observeResources)
     {
         var report = new StringBuilder();
         while (await reader.ReadLineAsync() is { } line)
@@ -196,6 +283,10 @@ internal static class WslBusinessSession
                 throw new InvalidDataException("The fixed Linux launcher exceeded its diagnostic budget.");
             }
             report.AppendLine(line);
+            if (line.StartsWith("P117_", StringComparison.Ordinal))
+            {
+                observeResources?.Invoke(line);
+            }
             if (line == "P110_FLOW_VERIFIED")
             {
                 flowVerified.TrySetResult();
@@ -208,8 +299,22 @@ internal static class WslBusinessSession
             {
                 relayExited.TrySetResult();
             }
+            if (line.StartsWith("P114_ABORT ", StringComparison.Ordinal) || line.StartsWith("P115_ABORT ", StringComparison.Ordinal)
+                || line.StartsWith("P116_ABORT ", StringComparison.Ordinal) || line.StartsWith("P116_BYPASS ", StringComparison.Ordinal)
+                || line.StartsWith("P118_ABORT ", StringComparison.Ordinal) || line.StartsWith("P118_BYPASS ", StringComparison.Ordinal))
+            {
+                probeFailed.TrySetResult(report.ToString());
+            }
         }
         return report.ToString();
+    }
+
+    private static void RejectProbeFailure(Task<string> failure)
+    {
+        if (failure.IsCompletedSuccessfully)
+        {
+            throw new IOException(failure.Result);
+        }
     }
 
     private static bool HasLine(string text, string line) =>

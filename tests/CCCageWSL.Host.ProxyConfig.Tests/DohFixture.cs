@@ -17,16 +17,23 @@ internal sealed class DohFixture : IAsyncDisposable
     private readonly Socket listener = MihomoRuntimeTests.Reserve();
     private readonly CancellationTokenSource stop = new();
     private readonly Task accept;
+    private readonly WslHostRouteProbe? hostRoute;
     private PendingReply? pending;
+    private int unavailable;
 
     internal sealed class PendingReply(string name)
     {
         internal string Name { get; } = name;
         internal TaskCompletionSource Arrived { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Closed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    internal DohFixture(X509Certificate2 certificate, ushort redirectPort = 0) => accept = ServeAsync(certificate, redirectPort);
+    internal DohFixture(X509Certificate2 certificate, ushort redirectPort = 0, WslHostRouteProbe? hostRoute = null)
+    {
+        this.hostRoute = hostRoute;
+        accept = ServeAsync(certificate, redirectPort);
+    }
 
     internal ushort Port => MihomoRuntimeTests.Port(listener);
     internal ConcurrentQueue<(int Pid, string Name, ushort Type)> Queries { get; } = new();
@@ -40,6 +47,15 @@ internal sealed class DohFixture : IAsyncDisposable
             throw new InvalidOperationException("A DNS reply is already held.");
         }
         return reply;
+    }
+
+    internal void SetUnavailable(bool value)
+    {
+        Volatile.Write(ref unavailable, value ? 1 : 0);
+        if (value)
+        {
+            Volatile.Read(ref pending)?.Release.TrySetResult();
+        }
     }
 
     private async Task ServeAsync(X509Certificate2 certificate, ushort redirectPort)
@@ -99,20 +115,37 @@ internal sealed class DohFixture : IAsyncDisposable
             held.Arrived.TrySetResult();
             try
             {
-                if (await tls.ReadAsync(new byte[1], token) != 0)
+                var eof = tls.ReadAsync(new byte[1], token).AsTask();
+                bool released = await Task.WhenAny(eof, held.Release.Task) == held.Release.Task && !eof.IsCompleted;
+                if (released && Volatile.Read(ref unavailable) != 0)
+                {
+                    await SendUnavailableAsync(tls, token);
+                }
+                else if (released)
+                {
+                    await SendReplyAsync(tls, DnsWire.Reply(question, [ExternalV4]), token);
+                }
+                if (await eof != 0)
                 {
                     throw new InvalidOperationException("The held DoH connection unexpectedly received more data.");
                 }
-                // Exercise late server output after the client has closed.
-                try { await SendReplyAsync(tls, DnsWire.Reply(question, [ExternalV4]), token); }
-                catch (IOException) { }
+                if (!released && Volatile.Read(ref unavailable) == 0)
+                {
+                    // Exercise late server output after the client has closed.
+                    await SendReplyAsync(tls, DnsWire.Reply(question, [ExternalV4]), token);
+                }
             }
             catch (IOException) { }
             finally
             {
                 Interlocked.CompareExchange(ref pending, null, held);
+                held.Closed.TrySetResult();
             }
-            held.Closed.TrySetResult();
+            return;
+        }
+        if (Volatile.Read(ref unavailable) != 0)
+        {
+            await SendUnavailableAsync(tls, token);
             return;
         }
         if (question.Name == "redirect.p111.test" && redirectPort != 0)
@@ -135,6 +168,13 @@ internal sealed class DohFixture : IAsyncDisposable
                 => DnsWire.Reply(question with { Id = (ushort)(question.Id ^ 1) }, [ExternalV4]),
             "windows.p113.test" or "wsl.p113.test" when question.Type == DnsWire.A => DnsWire.Reply(question, [IPAddress.Loopback]),
             "lan.p113.test" when question.Type == DnsWire.A => DnsWire.Reply(question, [IPAddress.Parse("192.0.2.13")]),
+            BootstrapNetworkTests.Subscription or BootstrapNetworkTests.SelectedName when question.Type == DnsWire.A
+                => DnsWire.Reply(question, [IPAddress.Parse("23.45.67.90")]),
+            WslHostRouteTests.V4Name when question.Type == DnsWire.A && hostRoute is not null
+                => DnsWire.Reply(question, [hostRoute.V4.Address]),
+            WslHostRouteTests.V6Name when question.Type == DnsWire.A && hostRoute is not null => DnsWire.Reply(question, []),
+            WslHostRouteTests.V6Name when question.Type == DnsWire.Aaaa && hostRoute is not null
+                => DnsWire.Reply(question, [hostRoute.V6.Address]),
             "proxy.p111.test" or "crossfamily.p111.test" when question.Type == DnsWire.A => DnsWire.Reply(question, [ExternalV4]),
             "proxy.p111.test" when question.Type == DnsWire.Aaaa => DnsWire.Reply(question, []),
             "crossfamily.p111.test" when question.Type == DnsWire.Aaaa => DnsWire.Reply(question, [IPAddress.Loopback.MapToIPv6()]),
@@ -149,6 +189,9 @@ internal sealed class DohFixture : IAsyncDisposable
         await tls.WriteAsync(Encoding.ASCII.GetBytes(response), token);
         await tls.WriteAsync(reply, token);
     }
+
+    private static ValueTask SendUnavailableAsync(SslStream tls, CancellationToken token) =>
+        tls.WriteAsync("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), token);
 
     private static byte[] AliasAnswer(DnsWire.Question question)
     {
@@ -170,14 +213,16 @@ internal sealed class DohFixture : IAsyncDisposable
         return reply;
     }
 
-    public async ValueTask DisposeAsync()
+    internal async Task StopAsync()
     {
         await stop.CancelAsync();
         try { await accept.WaitAsync(TimeSpan.FromSeconds(6)); }
-        finally
-        {
-            listener.Dispose();
-            stop.Dispose();
-        }
+        finally { listener.Dispose(); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await StopAsync(); }
+        finally { stop.Dispose(); }
     }
 }

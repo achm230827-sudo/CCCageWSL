@@ -1,6 +1,7 @@
 using System.Formats.Tar;
 using System.Globalization;
 using System.Net;
+using System.Net.Sockets;
 using System.Runtime.Versioning;
 using System.Security;
 using System.Security.Cryptography;
@@ -180,14 +181,14 @@ internal sealed class WslTestLifecycle(
 
     internal async Task RunBusinessFixtureAsync(
         MihomoGateway gateway, IPEndPoint fixtureDestination, ushort controlPort, CancellationToken cancellation,
-        WslEgressFixture egress, WslTestControl.ProtectedPorts? protectedPorts)
+        WslEgressFixture egress, WslTestControl.ProtectedPorts? protectedPorts, string? isolationEndpoints)
     {
         if (!gateway.IsAvailable || fixtureDestination.Port == 0 || controlPort == 0
             || !fixtureDestination.Address.Equals(IPAddress.Loopback))
         {
             throw new SecurityException("The business fixture requires a bound core and a project loopback endpoint.");
         }
-        bool inject = egress.Inject != EgressFault.None;
+        bool inject = egress.Inject != EgressFault.None || egress.NetworkFault is not null;
         bool online = egress.ProtectedWindowsPort.HasValue;
         if (online && (inject || !egress.EnableDns || protectedPorts is null
             || egress.ProtectedWindowsPort is 0 || egress.ProtectedWindowsPort == protectedPorts.Wsl
@@ -195,14 +196,41 @@ internal sealed class WslTestLifecycle(
         {
             throw new SecurityException("Online acceptance requires distinct protected test endpoints and the normal DNS path.");
         }
-        var (dnsMode, probePhase) = (online, inject, egress.EnableDns) switch
+        if (egress.CheckIsolation && (!online || isolationEndpoints is null))
         {
-            (true, _, _) => ("online", "P1-13"),
-            (_, true, _) => ("permit", "P1-12"),
-            (_, _, true) => ("dns", "P1-11"),
+            throw new SecurityException("Isolation acceptance requires the verified online control endpoints.");
+        }
+        if (egress.Management is { } management && (!egress.CheckIsolation || management.ControllerPort != gateway.ControllerPort
+            || management.GatewayPort != gateway.Port || management.SubscriptionPort == 0 || management.InstanceId == Guid.Empty))
+        {
+            throw new SecurityException("Management acceptance requires isolated fixtures and the current owned core ports.");
+        }
+        if (egress.NetworkFault is { } fault && (!egress.EnableDns || fault.HoldDns && egress.WaitForPendingDns is null
+            || fault.ExpectedFaults.Length == 0 || (fault.Trigger is null && egress.Inject == EgressFault.None)))
+        {
+            throw new SecurityException("Network fault acceptance requires an owned fault trigger and DNS observations.");
+        }
+        if (egress.ObserveResources is not null && (!egress.EnableDns || online || inject || egress.CheckIsolation))
+        {
+            throw new SecurityException("Resource sampling requires the guarded business and DNS fixture.");
+        }
+        if (egress.HostRoute is not null && (!egress.EnableDns || online || inject || egress.ObserveResources is not null))
+        {
+            throw new SecurityException("The host route probe requires an isolated online business and DNS fixture.");
+        }
+        var (dnsMode, probePhase) = egress.HostRoute is not null ? ("host-route", "P1-18")
+            : egress.ObserveResources is not null ? ("resources", "P1-17")
+            : egress.Management is not null ? ("management", "P1-15")
+            : egress.NetworkFault is { } networkFault ? (networkFault.HoldDns ? "dns-fault" : "dns-idle", "P1-16")
+            : (egress.CheckIsolation, online, inject, egress.EnableDns) switch
+        {
+            (true, _, _, _) => ("isolation", "P1-14"),
+            (_, true, _, _) => ("online", "P1-13"),
+            (_, _, true, _) => ("permit", "P1-12"),
+            (_, _, _, true) => ("dns", "P1-11"),
             _ => ("tcp", "P1-10")
         };
-        var package = BuildBusinessPackage(egress.EnableDns, probePhase);
+        var package = BuildBusinessPackage(egress.EnableDns, probePhase, isolationEndpoints, egress.Management, egress.HostRoute);
         string launcher = ReadLauncher();
         var receipt = await ClaimStoppedAsync();
         try
@@ -230,7 +258,8 @@ internal sealed class WslTestLifecycle(
         }
     }
 
-    private Package BuildBusinessPackage(bool dns, string probePhase)
+    private Package BuildBusinessPackage(bool dns, string probePhase, string? isolationEndpoints, WslManagementProbe? management,
+        WslHostRouteProbe? hostRoute)
     {
         string previous = Path.Combine(repository, ".artifacts", "P1-04");
         string current = Path.Combine(repository, ".artifacts", "P1-10");
@@ -277,8 +306,84 @@ internal sealed class WslTestLifecycle(
             using var script = new StreamReader(OpenResource("P110.business.sh"));
             using var supervisor = new MemoryStream(Encoding.UTF8.GetBytes(script.ReadToEnd().ReplaceLineEndings("\n")));
             WriteEntry(writer, "business.sh", supervisor, executable: false);
+            if (probePhase == "P1-17")
+            {
+                using var resourceScript = new StreamReader(OpenResource("P117.resource.sh"));
+                using var commands = new MemoryStream(Encoding.UTF8.GetBytes(resourceScript.ReadToEnd().ReplaceLineEndings("\n")));
+                WriteEntry(writer, "resource.sh", commands, executable: false);
+            }
+            if (isolationEndpoints is not null)
+            {
+                WriteIsolationInputs(writer, isolationEndpoints);
+            }
+            if (management is not null)
+            {
+                WriteManagementInputs(writer, management);
+            }
+            if (hostRoute is not null)
+            {
+                WriteHostRouteInputs(writer, hostRoute);
+            }
         }
         return new Package(tar.ToArray(), digests);
+    }
+
+    private static void WriteHostRouteInputs(TarWriter writer, WslHostRouteProbe probe)
+    {
+        if (probe.V4.AddressFamily != AddressFamily.InterNetwork || probe.V6.AddressFamily != AddressFamily.InterNetworkV6
+            || IPAddress.IsLoopback(probe.V4.Address) || IPAddress.IsLoopback(probe.V6.Address) || probe.V6.Address.IsIPv4MappedToIPv6
+            || probe.V4.Address.Equals(IPAddress.Any) || probe.V6.Address.Equals(IPAddress.IPv6Any) || probe.V6.Address.ScopeId != 0
+            || probe.V4.Port == 0 || probe.V6.Port == 0)
+        {
+            throw new SecurityException("The host route fixture requires specific non-loopback endpoints in both families.");
+        }
+        byte[] metadata = Encoding.ASCII.GetBytes(FormattableString.Invariant(
+            $"{probe.V4.Address} {probe.V4.Port} {probe.V6.Address} {probe.V6.Port}\n"));
+        using var input = new MemoryStream(metadata);
+        WriteEntry(writer, "host-route-inputs", input, executable: false);
+        using var checksum = new MemoryStream(Encoding.ASCII.GetBytes(
+            $"{Convert.ToHexString(SHA256.HashData(metadata)).ToLowerInvariant()}  host-route-inputs\n"));
+        WriteEntry(writer, "host-route.sha256", checksum, executable: false);
+    }
+
+    private static void WriteManagementInputs(TarWriter writer, WslManagementProbe probe)
+    {
+        if (!probe.CredentialPath.StartsWith("/mnt/", StringComparison.Ordinal)
+            || probe.CredentialPath.Any(char.IsControl))
+        {
+            throw new SecurityException("The credential canary path is outside the expected test format.");
+        }
+        byte[] metadata = Encoding.UTF8.GetBytes(FormattableString.Invariant(
+            $"{probe.ControllerPort} {probe.GatewayPort} {probe.SubscriptionPort} {probe.InstanceId:D}\n{probe.CredentialPath}\n"));
+        using var input = new MemoryStream(metadata);
+        WriteEntry(writer, "management-inputs", input, executable: false);
+        using var checksum = new MemoryStream(Encoding.ASCII.GetBytes(
+            $"{Convert.ToHexString(SHA256.HashData(metadata)).ToLowerInvariant()}  management-inputs\n"));
+        WriteEntry(writer, "management.sha256", checksum, executable: false);
+    }
+
+    private void WriteIsolationInputs(TarWriter writer, string endpoints)
+    {
+        string tracePath = Path.Combine(repository, ".artifacts", "P1-14", "interop-trace");
+        string traceHash = WriteExecutable(writer, tracePath, "interop-trace");
+        string marker = Path.Combine(repository, ".artifacts", "P1-14", "windows-marker.exe");
+        WslTestStorage.CheckPath(marker);
+        using var source = File.OpenRead(marker);
+        if (source.Length is < 2 or > 1024 * 1024 || source.ReadByte() != 'M' || source.ReadByte() != 'Z')
+        {
+            throw new InvalidDataException("The synthetic Windows executable is invalid.");
+        }
+        source.Position = 0;
+        string markerHash = Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
+        source.Position = 0;
+        WriteEntry(writer, "windows-marker.exe", source, executable: true);
+        byte[] endpointData = Encoding.ASCII.GetBytes(endpoints + "\n");
+        using var input = new MemoryStream(endpointData);
+        WriteEntry(writer, "isolation-endpoints", input, executable: false);
+        string endpointHash = Convert.ToHexString(SHA256.HashData(endpointData)).ToLowerInvariant();
+        using var digests = new MemoryStream(Encoding.ASCII.GetBytes(
+            $"{markerHash}  windows-marker.exe\n{endpointHash}  isolation-endpoints\n{traceHash}  interop-trace\n"));
+        WriteEntry(writer, "isolation.sha256", digests, executable: false);
     }
 
     private static string WriteExecutable(TarWriter writer, string path, string entry)

@@ -1,6 +1,7 @@
 #Requires -Version 7.4
 
-param([string]$Dotnet = 'dotnet', [switch]$Dns, [switch]$Permit, [switch]$Online)
+param([string]$Dotnet = 'dotnet', [switch]$Dns, [switch]$Permit, [switch]$Online, [switch]$Isolation, [switch]$Management,
+    [switch]$DnsFault, [switch]$NetworkFaults, [switch]$HostRoute)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -8,8 +9,8 @@ $repo = Split-Path -Parent $PSScriptRoot
 $hostAssembly = Join-Path $repo 'src/CCCageWSL.Host/bin/Release/net10.0/CCCageWSL.Host.dll'
 $checks = Join-Path $repo 'tests/CCCageWSL.Host.ProxyConfig.Tests/bin/Release/net10.0/CCCageWSL.Host.ProxyConfig.Tests.dll'
 $executable = Join-Path $repo '.artifacts/P1-07/mihomo.exe'
-$phase = if ($Online) { 'P1-13' } elseif ($Permit) { 'P1-12' } elseif ($Dns) { 'P1-11' } else { 'P1-10' }
-$mode = if ($Online) { 'wsl-business-online' } elseif ($Permit) { 'wsl-egress-permit' } elseif ($Dns) { 'wsl-business-dns' } else { 'wsl-business' }
+$phase = if ($HostRoute) { 'P1-18' } elseif ($DnsFault -or $NetworkFaults) { 'P1-16' } elseif ($Management) { 'P1-15' } elseif ($Isolation) { 'P1-14' } elseif ($Online) { 'P1-13' } elseif ($Permit) { 'P1-12' } elseif ($Dns) { 'P1-11' } else { 'P1-10' }
+$mode = if ($HostRoute) { 'wsl-host-route' } elseif ($NetworkFaults) { 'wsl-network-faults' } elseif ($DnsFault) { 'wsl-dns-fault' } elseif ($Management) { 'wsl-management-permissions' } elseif ($Isolation) { 'wsl-isolation' } elseif ($Online) { 'wsl-business-online' } elseif ($Permit) { 'wsl-egress-permit' } elseif ($Dns) { 'wsl-business-dns' } else { 'wsl-business' }
 $homeRoot = Join-Path $repo ".runtime/$phase/$([guid]::NewGuid().ToString('N'))"
 foreach ($file in $hostAssembly, $checks, $executable) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
@@ -26,7 +27,7 @@ try {
         throw "Both registered project fixtures must be verified stopped before $phase."
     }
     $before = (& wsl.exe --list --verbose) -join [char]10
-    $controlMode = if ($Online) { 'start-online' } else { 'start' }
+    $controlMode = if ($Online -or $Isolation -or $Management) { 'start-online' } else { 'start' }
     & $Dotnet $hostAssembly test-control-wsl $controlMode
     try {
         & $Dotnet $checks $mode $executable $homeRoot

@@ -14,10 +14,10 @@ using CCCageWSL.Host;
 [SupportedOSPlatform("windows")]
 internal static class BootstrapNetworkTests
 {
-    private const string Subscription = "subscribe.p109.example";
+    internal const string Subscription = "subscribe.p109.example";
     private const string Alternate = "alternate.p109.example";
-    private const string SelectedName = "selected.p109.example";
-    private const string SubscriptionPath = "/subscription?token=synthetic%2Fcredential";
+    internal const string SelectedName = "selected.p109.example";
+    internal const string SubscriptionPath = "/subscription?token=synthetic%2Fcredential";
     private const string CatalogYaml = """
         proxies:
           - {name: selected, type: ss, server: selected.p109.example, port: 8443, cipher: aes-128-gcm, password: fixture}
@@ -379,13 +379,14 @@ internal static class BootstrapNetworkTests
         }
     }
 
-    private sealed record Request(string Line, string? Host, string? Sni);
+    internal sealed record Request(string Line, string? Host, string? Sni);
 
-    private sealed class HttpsFixture : IAsyncDisposable
+    internal sealed class HttpsFixture : IAsyncDisposable
     {
         private readonly TcpListener listener = new(IPAddress.Loopback, 0);
         private readonly CancellationTokenSource stop = new();
         private readonly Task service;
+        private int connections;
 
         internal HttpsFixture(X509Certificate2 certificate)
         {
@@ -394,6 +395,7 @@ internal static class BootstrapNetworkTests
         }
 
         internal int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
+        internal int Connections => Volatile.Read(ref connections);
         internal ConcurrentQueue<Request> Requests { get; } = new();
 
         private async Task ServeAsync(X509Certificate2 certificate)
@@ -401,6 +403,7 @@ internal static class BootstrapNetworkTests
             while (!stop.IsCancellationRequested)
             {
                 using var peer = await listener.AcceptTcpClientAsync(stop.Token);
+                Interlocked.Increment(ref connections);
                 using var step = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                 step.CancelAfter(TimeSpan.FromSeconds(8));
                 try

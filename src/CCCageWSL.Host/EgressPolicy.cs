@@ -6,7 +6,7 @@ using System.Security;
 namespace CCCageWSL.Host;
 
 internal enum EgressState { Offline, Verifying, Online, Fault, Recovering, ConfigurationFailed }
-internal enum EgressFault { None, ConfigurationChanged, CoreExited, ChannelDisconnected, ControlLost, Unknown, VerificationFailed }
+internal enum EgressFault { None, ConfigurationChanged, CoreExited, ChannelDisconnected, ControlLost, Unknown, VerificationFailed, DnsUnavailable }
 internal readonly record struct EgressStatus(EgressState State, EgressFault Fault);
 internal sealed record EgressDnsProbe(string Name, IPAddress Expected);
 
@@ -73,6 +73,7 @@ internal sealed class EgressTransport
 internal sealed class EgressPolicy : IDisposable
 {
     internal static readonly TimeSpan Lease = TimeSpan.FromMilliseconds(1500);
+    private static readonly TimeSpan DnsHealthInterval = TimeSpan.FromSeconds(3);
     private readonly object gate = new();
     private readonly ManagementIdentity owner = ManagementIdentity.ReadCurrentHost();
     private readonly Timer watchdog;
@@ -162,6 +163,7 @@ internal sealed class EgressPolicy : IDisposable
                     throw new IOException("The authorization changed during verification.");
                 }
                 status = new(EgressState.Online, EgressFault.None);
+                _ = MonitorDnsAsync(attempt, dns, probe);
                 return attempt;
             }
         }
@@ -170,6 +172,20 @@ internal sealed class EgressPolicy : IDisposable
             Fail(attempt, EgressFault.VerificationFailed);
             throw;
         }
+    }
+
+    private static async Task MonitorDnsAsync(Permit permit, BusinessDns dns, EgressDnsProbe probe)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(DnsHealthInterval);
+            while (await timer.WaitForNextTickAsync(permit.Token))
+            {
+                await dns.VerifyAsync(probe, permit.Token);
+            }
+        }
+        catch (OperationCanceledException) when (permit.Token.IsCancellationRequested) { }
+        catch (Exception) { permit.Fail(EgressFault.DnsUnavailable); }
     }
 
     internal void Disconnect()
