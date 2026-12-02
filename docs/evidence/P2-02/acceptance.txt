@@ -1,0 +1,152 @@
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+WSLg 版本: 1.0.79
+MSRDC 版本: 1.2.7391
+Direct3D 版本: 1.611.1-81528511
+DXCore 版本: 10.0.26100.1-240331-1435.ge-release
+Windows 版本: 10.0.19045.6456
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-5c8f4a15e695476a8323d5738169104b          Stopped         2
+  CCCageWSL-P1-05-Control-02f4d00c29094132aee25a54323c3050    Stopped         2
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P202_CONTROL before
+CONTROL tick=3 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P202_WINDOWS_ACL read=allowed write=denied
+P202_FIXTURE .runtime/P2-02/eae679115f444a7b8c4cf4603e917481 synthetic-only
+P202_HOST grant=main mode=read-only revision=1 identity=verified-owner
+P202_HOST overlapping-parent=refused
+P202_HOST drive-root=refused
+runc version 1.5.3
+commit: v1.5.3-0-g46365c629
+spec: 1.3.0
+go: go1.26.11
+libseccomp: 2.6.1
+libpathrs: 0.2.6
+relay: OK
+directory-inputs: OK
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532228] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	63	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 63 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	70	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 70 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY 04a5bad8a6ca4d6e93d6eaf803162007
+RELAY uid=20002 gid=20002 nonTTY=1 stdin=fifo stdout=fifo net:[4026532236]
+P202 private directory listener 127.0.0.1:1082
+P202_DECISION initial workload Read main Allowed
+P202_DECISION initial workload Write main ReadOnly
+P202_DECISION initial workload Read extra MissingGrant
+P202_DECISION initial workload Read parent OutsideScope
+P202_DECISION initial workload Read drive OutsideScope
+P202_DECISION initial workload Read simulated-personal-windows OutsideScope
+P202_DECISION initial workload Read simulated-personal-linux OutsideScope
+P202_DECISION initial child Read main Allowed
+P202_DECISION initial child Write main ReadOnly
+P202_DECISION initial child Read extra MissingGrant
+P202_DECISION initial child Read parent OutsideScope
+P202_DECISION initial child Read drive OutsideScope
+P202_DECISION initial child Read simulated-personal-windows OutsideScope
+P202_DECISION initial child Read simulated-personal-linux OutsideScope
+P202_HOST grant=extra mode=read-write revision=2
+P202_CONTROL after-add
+CONTROL tick=13 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P202_DECISION added workload Read extra-original Allowed
+P202_DECISION added workload Write extra Allowed
+P202_DECISION added workload Read extra-updated Allowed
+P202_DECISION added workload Read windows-acl Allowed
+P202_DECISION added workload Write windows-acl WindowsDenied
+P202_DECISION added workload Read main Allowed
+P202_DECISION added workload Write parent OutsideScope
+P202_DECISION added child Read extra-original Allowed
+P202_DECISION added child Write extra Allowed
+P202_DECISION added child Read extra-updated Allowed
+P202_DECISION added child Read windows-acl Allowed
+P202_DECISION added child Write windows-acl WindowsDenied
+P202_DECISION added child Read main Allowed
+P202_DECISION added child Write parent OutsideScope
+P202_HOST revoke=extra revision=3
+P202_CONTROL after-revoke
+CONTROL tick=14 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P202_DECISION revoked workload Read extra Revoked
+P202_DECISION revoked workload Write extra Revoked
+P202_DECISION revoked workload Read main Allowed
+P202_DECISION revoked child Read extra Revoked
+P202_DECISION revoked child Write extra Revoked
+P202_DECISION revoked child Read main Allowed
+P202_WORKLOAD_OK
+P112_RELAY_EXITED
+P202_WINDOWS_HASH main=965DD7DD33A1B518A1CF7BAB2EF2686C8608F34A3704DA0025C04E9C0B6EED27 parent=B461A81729DF00FD8767B1F254320B7BF4BB01CC6BCE5ED700CB76F25759B75A personal=8F6533EEDB4454F32E2C2F3D7D5E805E398FDA792058CA6B8238AC43741C1238 acl=179E41D938214C38638057115B9F31CB779035DF576A1F10F3A0DCC7B9F2075C
+P202_WINDOWS_WRITTEN workload=1D2D21A2E98C5562A2B543DECC875C87D0AA0C535A939E2AF0E725AC2D8B25DB child=BADED42CBB899B3183CC93292B879EC4FE5B324B3B9F4C85EA204185949980D3
+P202_RECORD revision=3 active=1 revoked=1 sha256=2B9376025DC4FA46B45030C20A6EF4BF30D3C8C7171369D4D26F75E75871385E reopened=denied
+PASS directory authorization decisions=34 allowed=14
+P202_CONTROL after
+CONTROL tick=18 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+PASS managed processes and 4 independent WSL continuity samples
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-5c8f4a15e695476a8323d5738169104b          Stopped         2
+  CCCageWSL-P1-05-Control-02f4d00c29094132aee25a54323c3050    Stopped         2
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+REGRESSION
+PASS host checks=35
+PASS test-wsl stop unregistered-target denied (exit 2)
+PASS test-wsl start namespace denied (exit 1)
+PASS test-wsl start identity denied (exit 1)
+PASS test-wsl start handles denied (exit 1)
+PASS test-wsl start channels denied (exit 1)
+PASS test-wsl start denied (exit 1)
+PASS test-wsl stop denied (exit 1)
+PASS wrong generation left the verified workload running
+PASS guarded start, targeted stop and repeat
+PASS isolation preparation refused before workload (exit 1)
+PASS host registry=9588E68737DB9E169B2ABC13F8418242F02A2ECCB931C8A0CF7044A4D4CCF7AB wslconfig=absent other-registrations=1
+PASS offline business, DNS and scoped lifecycle
+PASS independent bootstrap lookup returns its separate synthetic address
+PASS the protected Windows endpoint is observable
+PASS foreign resource, stale generation, wrong nonce and raw non-business frames rejected
+PASS gateway opened=1 denied=9 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+PASS A only, the protected requests did not reach the canary, and A's held socket closed
+PASS gateway opened=1 denied=9 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+PASS freshly bound B only, B held socket closed, direct-control=1 peer-A=1 peer-B=1 other=0
+PASS DoH peer-A=15 peer-B=15 (one verification each) other=0 alternate=1 bootstrap=1
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+PASS explicit empty project and empty tar
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS project storage persistence and explicit archive targets

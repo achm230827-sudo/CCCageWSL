@@ -30,7 +30,7 @@ function Assert-HostInvocation {
 }
 
 $status = 'CCCageWSL.Host prototype ready. Business egress unavailable.'
-$usage = 'Run CCCageWSL.Host [status|serve-management|import-proxy-nodes (file <path>|subscription)|test-wsl (prepare|provision|verify|start|start-offline|stop)|test-control-wsl (provision|verify|start|start-online|sample|stop)].'
+$usage = 'Run CCCageWSL.Host [status|serve-management|import-proxy-nodes (file <path>|subscription)|test-wsl (prepare|provision|verify|start|start-offline|stop|project (create|start|probe) <id>|project (import|export) <id> <archive.tar>)|test-control-wsl (provision|verify|start|start-online|sample|stop)].'
 Assert-HostInvocation 'default startup' @() 0 $status
 Assert-HostInvocation 'status command' @('status') 0 $status
 Assert-HostInvocation 'unsupported command' @('start') 2 $usage

@@ -1,0 +1,348 @@
+# P2-06 targeted stop and recovery of persistent and shared storage
+# Final run on 2026-12-01 (Asia/Shanghai)
+# Temporary ports, registration paths and synthetic resource IDs are omitted.
+
+BUILD Release SDK=10.0.404 warnings=0 errors=0
+SHA256 D5449C8A8D596BCE5135E6D0C7D2EDBA381FF4DD18A252ECA19F0F59C261B399 src/CCCageWSL.Host/bin/Release/net10.0/CCCageWSL.Host.dll
+SHA256 44724359A9E51D2242E7BC2DBB1203EC29EEEE048DAE4DF313AE603659483554 tests/CCCageWSL.Host.ProxyConfig.Tests/bin/Release/net10.0/CCCageWSL.Host.ProxyConfig.Tests.dll
+SHA256 1894828BB246471B3F3E30C083D160442FA88A662D8D5C07F282432B55520495 .artifacts/P1-04/gate
+SHA256 8874D65ABB98A593208D10D4C75EFF71E09DE257A8BA0631E3388321C801836D .artifacts/P2-01/probe
+SHA256 657BDEC25CF37593AF532B23C23E92B2526458B0E91DA5A372009D499C42EE48 .artifacts/P2-03/sharefs
+SHA256 DDF32010175FC93516607833277AA3283141BFB88912B5DDDEF052F7654F1062 .artifacts/P2-06/probe
+
+DISK ext4.vhdx registration and disk identity verified
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+Windows 版本: 10.0.19045.6456
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-[id]          Stopped         2
+  CCCageWSL-P1-05-Control-[id]    Stopped         2
+FIXTURE .runtime/P2-06/[fixture]
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+CONTROL baseline tick=5 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+PROJECT project-import p206-[fixture]-main ext4 inode=7150
+WSL_RESOURCE product state=Stopped version=2
+PROJECT project-import p206-[fixture]-neighbor ext4 inode=7158
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+CONTROL import tick=38 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+REFUSED import exit=2 archive.tar
+REFUSED export exit=1 explicit project ID
+REFUSED import exit=1 already exists
+REFUSED export exit=1 already exists
+REFUSED import exit=1 leaves the project
+REFUSED import exit=1 ordinary files and directories
+REFUSED import exit=1 crosses a reparse point
+REFUSED export exit=1 crosses a reparse point
+REFUSED export exit=1 selected project is absent
+PROJECT_MOUNT p206-[fixture]-main ext4 inode=7150
+runc version 1.5.3
+libseccomp: 2.6.1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532228] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	66	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 66 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	74	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 74 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+PROJECT_BOUNDARY workload=closed child=closed
+PROJECT_FILE workload written inode=7186 sha256=dc5e2e6bc1c69dc1b1da5afebcf4c2260222d3ca1c867212309e86ab3d65ba0f
+PROJECT_CONFIG workload written inode=7188 sha256=e588881bf39973356df1a7308cd47c6d94f3ecc4b6e4decef7fa6b04136c5eaf
+PROJECT_FILE child written inode=7185 sha256=f13ba5394553ff84d164d46fadb510c972ff06141efb1e57f2a12c219c4cd125
+PROJECT_CONFIG child written inode=7187 sha256=d591fb2cf65fc03679081d98910ed21bfeeaf37d7391da5b05136108192cdf9c
+READY [generation-1]
+WSL_RESOURCE product state=RunningOffline version=2
+REFUSED export exit=1 already running
+CONTROL written-running tick=76 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+CONTROL written-stopped tick=87 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+PROJECT_MOUNT p206-[fixture]-main ext4 inode=7150
+runc version 1.5.3
+libseccomp: 2.6.1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532228] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	66	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 66 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	73	6
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 73 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+PROJECT_BOUNDARY workload=closed child=closed
+PROJECT_FILE workload retained inode=7186 sha256=dc5e2e6bc1c69dc1b1da5afebcf4c2260222d3ca1c867212309e86ab3d65ba0f
+PROJECT_CONFIG workload retained inode=7188 sha256=e588881bf39973356df1a7308cd47c6d94f3ecc4b6e4decef7fa6b04136c5eaf
+PROJECT_FILE child retained inode=7185 sha256=f13ba5394553ff84d164d46fadb510c972ff06141efb1e57f2a12c219c4cd125
+PROJECT_CONFIG child retained inode=7187 sha256=d591fb2cf65fc03679081d98910ed21bfeeaf37d7391da5b05136108192cdf9c
+READY [generation-2]
+WSL_RESOURCE product state=RunningOffline version=2
+CONTROL retained-running tick=100 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+CONTROL retained-stopped tick=110 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+REFUSED import exit=1 already exists
+REFUSED export exit=2 archive.tar
+PASS retained project and both configuration objects after targeted restart
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+ARCHIVES selected=242ECCEEA12A58E1915888B7FF7E4BE659A38F3C2A12E39758642BA2E075D4BB neighbor-before-after=105926B6821DDA8D63849EA5F5412BC81E4ACC5E076BC308CBBB77C9D1954F8D
+SOURCES selected-unchanged=2D7C93A7CE06F1685860D48EFAEDFC49950252E4A5D27F26CC44CF079B805FEE neighbor-unchanged=DB2F6360FADDB827FAC595E3B3CC1B85872335DFDEEFBEA2157A9CB58CE4DFCB
+CONTROL export tick=139 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+PROJECT project-create p206-[fixture]-empty ext4 inode=7211
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+PASS explicit empty project and empty tar
+P206_SHARE_FIXTURE .runtime/P2-06/[fixture] synthetic-only
+P206_GRANTS main=read-write@1 extra=read-write@2
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+sharefs: OK
+directory-inputs: OK
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	67	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 67 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	75	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 75 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY [generation-3]
+P203_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P206_CONTROL main-mounted
+CONTROL tick=170 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P206_DECISION WriteRange acl.txt Allowed
+P206_DECISION WriteRange acl.txt Allowed
+P203_WORKLOAD_OK
+WSL_RESOURCE product state=Stopped version=2
+P206_WINDOWS_FILE main-stopped data-workload.txt id=00020000000AD04A sha256=91592A852A7D287DA865F40551184511694DCDF75AB47DDB348DC001E65ED990
+P206_WINDOWS_FILE main-stopped settings-workload.json id=00020000000AD04B sha256=3E6695B526B0E0E47D2FEA0313F56108E540FD3EB799D6E3302F25727FDCB7FA
+P206_WINDOWS_FILE main-stopped data-child.txt id=00020000000AD04D sha256=91592A852A7D287DA865F40551184511694DCDF75AB47DDB348DC001E65ED990
+P206_WINDOWS_FILE main-stopped settings-child.json id=00020000000AD04E sha256=3E6695B526B0E0E47D2FEA0313F56108E540FD3EB799D6E3302F25727FDCB7FA
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+sharefs: OK
+directory-inputs: OK
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	67	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 67 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	74	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 74 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY [generation-4]
+P203_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P206_CONTROL extra-mounted
+CONTROL tick=184 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P206_REVOKE extra revision=3 live-files=2 live-watch=1
+P206_CONTROL extra-revoked
+CONTROL tick=187 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P206_DECISION ReadRange extra-workload.txt Revoked
+P206_DECISION ReadRange extra-child.txt Revoked
+P206_DECISION WriteRange extra-workload.txt Revoked
+P206_DECISION WriteRange extra-child.txt Revoked
+P206_DECISION Stat <root> Revoked
+P206_DECISION Stat <root> Revoked
+P206_DECISION Stat <root> Revoked
+P206_DECISION Stat <root> Revoked
+P206_DECISION WatchPoll <root> Revoked
+P206_DECISION WatchClose <root> Revoked
+P203_WORKLOAD_OK
+WSL_RESOURCE product state=Stopped version=2
+P206_WINDOWS_FILE extra-revoked extra-workload.txt id=00020000000AD04C sha256=2E88D54B87A5E5C0593CB9E9CA6901D478C371C8867B468821DBE7ADB22D0900
+P206_WINDOWS_FILE extra-revoked extra-child.txt id=00020000000AD04F sha256=2E88D54B87A5E5C0593CB9E9CA6901D478C371C8867B468821DBE7ADB22D0900
+WSL_RESOURCE product state=Stopped version=2
+P206_RECHECK old-extra-selection mount=absent Windows share startup was refused (Revoked).
+WSL_RESOURCE product state=Stopped version=2
+P206_RECHECK same-name-root mount=absent Windows share startup was refused (DirectoryChanged).
+WSL_RESOURCE product state=Stopped version=2
+P206_RECHECK current-root-acl mount=absent Windows share startup was refused (WindowsDenied).
+WSL_RESOURCE product state=Stopped version=2
+P206_RECHECK pending-policy mount=absent An interrupted directory policy update requires recovery.
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+sharefs: OK
+directory-inputs: OK
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	66	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 66 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	73	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 73 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY [generation-5]
+P203_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P206_CONTROL main-resumed
+CONTROL tick=209 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P206_DECISION WriteRange acl.txt WindowsDenied
+P206_DECISION Stat extra-child.txt NotFound
+P206_DECISION WriteRange acl.txt WindowsDenied
+P206_DECISION Stat extra-child.txt NotFound
+P206_DECISION Stat extra-workload.txt NotFound
+P206_DECISION Stat extra-workload.txt NotFound
+P203_WORKLOAD_OK
+WSL_RESOURCE product state=Stopped version=2
+P206_WINDOWS_FILE main-restarted data-workload.txt id=00020000000AD04A sha256=91592A852A7D287DA865F40551184511694DCDF75AB47DDB348DC001E65ED990
+P206_WINDOWS_FILE main-restarted settings-workload.json id=00020000000AD04B sha256=3E6695B526B0E0E47D2FEA0313F56108E540FD3EB799D6E3302F25727FDCB7FA
+P206_WINDOWS_FILE main-restarted data-child.txt id=00020000000AD04D sha256=91592A852A7D287DA865F40551184511694DCDF75AB47DDB348DC001E65ED990
+P206_WINDOWS_FILE main-restarted settings-child.json id=00020000000AD04E sha256=3E6695B526B0E0E47D2FEA0313F56108E540FD3EB799D6E3302F25727FDCB7FA
+P206_WINDOWS_FILE extra-after-restart extra-workload.txt id=00020000000AD04C sha256=2E88D54B87A5E5C0593CB9E9CA6901D478C371C8867B468821DBE7ADB22D0900
+P206_WINDOWS_FILE extra-after-restart extra-child.txt id=00020000000AD04F sha256=2E88D54B87A5E5C0593CB9E9CA6901D478C371C8867B468821DBE7ADB22D0900
+P206_POLICY revision=3 main=active extra=revoked sha256=8C061DAFC43DB07B3D52F883314B23CA026A90CF7E60D0AED75D2A2C4020D7FB retained=1
+P206_PROTECTED acl-file=unchanged replacement=unchanged
+PASS Windows share stopped, validated on restart and kept revoked grants closed
+CONTROL share-stopped tick=216 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+WSL_RESOURCE control state=Stopped version=2
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-[id]          Stopped         2
+  CCCageWSL-P1-05-Control-[id]    Stopped         2
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS project storage persistence and explicit archive targets
+PASS both storage modes recovered through targeted lifecycle and explicit archive targets
+
+PASS two full runs completed both storage modes
+REGRESSION host CLI and management passed=35
+REGRESSION P2-01
+PASS explicit empty project and empty tar
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS project storage persistence and explicit archive targets
+REGRESSION P2-02
+PASS directory authorization decisions=34 allowed=14
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+REGRESSION P2-03
+PASS original directory sharing, bidirectional changes, notifications and diagnostics
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+REGRESSION P2-04
+PASS shared path boundary for both managed processes
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+REGRESSION P2-05
+PASS Windows view and save, managed build, test, format and Git hooks
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C

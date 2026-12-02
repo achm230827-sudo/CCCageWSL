@@ -1,0 +1,138 @@
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+WSLg 版本: 1.0.79
+MSRDC 版本: 1.2.7391
+Direct3D 版本: 1.611.1-81528511
+DXCore 版本: 10.0.26100.1-240331-1435.ge-release
+Windows 版本: 10.0.19045.6456
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-5c8f4a15e695476a8323d5738169104b          Stopped         2
+  CCCageWSL-P1-05-Control-02f4d00c29094132aee25a54323c3050    Stopped         2
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P203_CONTROL before
+CONTROL tick=3 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P203_FIXTURE .runtime/P2-03/1a9909fa087f4fbf9fdf0c51edea3f87 synthetic-only
+P203_GRANT original mode=read-write revision=1
+runc version 1.5.3
+commit: v1.5.3-0-g46365c629
+spec: 1.3.0
+go: go1.26.11
+libseccomp: 2.6.1
+libpathrs: 0.2.6
+sharefs: OK
+directory-inputs: OK
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	67	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 67 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	75	8
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 75 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY 81b8ccb2be4f424e9cba6c0bc16e18e5
+P203_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P203_FAILURE Stat unselected NotFound
+P203_FAILURE Stat unselected NotFound
+P203_FAILURE WriteRange locked WindowsDenied
+P203_FAILURE WriteRange locked WindowsDenied
+P203_CONTROL mounted
+CONTROL tick=13 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P203_WINDOWS_ORIGINAL modified=1 renamed=1 deleted=1 identity=preserved
+P203_LINUX_READ after-windows-changes elapsed-ms=5.7
+P203_FAILURE Stat windows-rename.txt NotFound
+P203_FAILURE Stat windows-delete.txt NotFound
+P203_LINUX_ORIGINAL workload modified bytes=5000 sha256=2481100A61F36D74C065BF6D143500A2E5FCD3208C86927DE66C1103872827D1
+P203_FAILURE Rename occupied AlreadyExists
+P203_FAILURE Stat renamed-workload.txt NotFound
+P203_LINUX_ORIGINAL workload renamed identity=preserved
+P203_FAILURE Stat workload.txt NotFound
+P203_LINUX_ORIGINAL workload deleted windows-entry=absent
+P203_FAILURE Stat renamed-workload.txt NotFound
+P203_FAILURE Stat created-workload.txt NotFound
+P203_LINUX_ORIGINAL child modified bytes=5000 sha256=11A363B87DBE477B902ECCA9D4F58A8FFFBAE98918A3E2B1320DD468E7B9D0A1
+P203_FAILURE Rename occupied AlreadyExists
+P203_FAILURE Stat renamed-child.txt NotFound
+P203_LINUX_ORIGINAL child renamed identity=preserved
+P203_FAILURE Stat child.txt NotFound
+P203_LINUX_ORIGINAL child deleted windows-entry=absent
+P203_FAILURE Stat renamed-child.txt NotFound
+P203_FAILURE Stat created-child.txt NotFound
+P203_CONTROL before-unmount
+P203_WORKLOAD_OK
+CONTROL tick=15 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P203_NOTIFICATIONS windows-observed=8 linux-observed=14
+P203_PROTECTED hashes=4 unchanged
+PASS original directory sharing, bidirectional changes, notifications and diagnostics
+P203_CONTROL after
+CONTROL tick=18 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+PASS managed processes and 4 independent WSL continuity samples
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-5c8f4a15e695476a8323d5738169104b          Stopped         2
+  CCCageWSL-P1-05-Control-02f4d00c29094132aee25a54323c3050    Stopped         2
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+REGRESSION
+PASS host checks=35
+PASS directory authorization decisions=34 allowed=14
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS explicit empty project and empty tar
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS project storage persistence and explicit archive targets
+PASS test-wsl stop unregistered-target denied (exit 2)
+PASS test-wsl start namespace denied (exit 1)
+PASS test-wsl start identity denied (exit 1)
+PASS test-wsl start handles denied (exit 1)
+PASS test-wsl start channels denied (exit 1)
+PASS test-wsl start denied (exit 1)
+PASS test-wsl stop denied (exit 1)
+PASS wrong generation left the verified workload running
+PASS guarded start, targeted stop and repeat
+PASS isolation preparation refused before workload (exit 1)
+PASS host registry=9588E68737DB9E169B2ABC13F8418242F02A2ECCB931C8A0CF7044A4D4CCF7AB wslconfig=absent other-registrations=1
+PASS offline business, DNS and scoped lifecycle
+PASS independent bootstrap lookup returns its separate synthetic address
+PASS the protected Windows endpoint is observable
+PASS foreign resource, stale generation, wrong nonce and raw non-business frames rejected
+PASS gateway opened=1 denied=9 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+PASS A only, the protected requests did not reach the canary, and A's held socket closed
+PASS gateway opened=1 denied=9 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+PASS freshly bound B only, B held socket closed, direct-control=1 peer-A=1 peer-B=1 other=0
+PASS DoH peer-A=15 peer-B=15 (one verification each) other=0 alternate=1 bootstrap=1
+PASS project WSL fixtures stopped and WSL listing matches the baseline

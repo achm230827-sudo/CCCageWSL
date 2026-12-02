@@ -17,17 +17,12 @@
 #include <sys/time.h>
 
 #include "io.h"
+#include "service.h"
 
-enum { OPEN = 1, DATA = 2, FIN = 3, ACCEPTED = 4, DENIED = 5, DNS_QUERY = 6, DNS_REPLY = 7, BEGIN = 8, BLOCK = 4096 };
+enum { OPEN = 1, DATA = 2, FIN = 3, ACCEPTED = 4, DENIED = 5, DNS_QUERY = 6, DNS_REPLY = 7, BEGIN = 8,
+    DIRECTORY_REQUEST = 9, DIRECTORY_REPLY = 10, BLOCK = 4096 };
 enum result { BROKEN = -1, KEEP_LISTENING, HOST_CLOSED };
 struct pending_udp { struct sockaddr_in peer; socklen_t size; bool waiting; };
-
-static bool is_pipe(int fd, int access, struct stat *info)
-{
-    int flags = fcntl(fd, F_GETFL);
-    return !isatty(fd) && flags >= 0 && (flags & O_ACCMODE) == access
-        && fstat(fd, info) == 0 && S_ISFIFO(info->st_mode);
-}
 
 static bool private_loopback(const char *expected)
 {
@@ -53,35 +48,6 @@ static bool private_loopback(const char *expected)
     }
     close(fd);
     return ok;
-}
-
-static bool drop_privileges(void)
-{
-    for (unsigned int cap = 0; ; ++cap) {
-        int present = prctl(PR_CAPBSET_READ, cap, 0L, 0L, 0L);
-        if (present < 0 && errno == EINVAL) {
-            break;
-        }
-        if (present < 0 || (present && prctl(PR_CAPBSET_DROP, cap, 0L, 0L, 0L) != 0)) {
-            return false;
-        }
-    }
-    struct __user_cap_header_struct header = {.version = _LINUX_CAPABILITY_VERSION_3};
-    struct __user_cap_data_struct caps[2] = {0};
-    uid_t real_user, effective_user, saved_user;
-    gid_t real_group, effective_group, saved_group;
-    return prctl(PR_SET_NO_NEW_PRIVS, 1L, 0L, 0L, 0L) == 0
-        && prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_CLEAR_ALL, 0L, 0L, 0L) == 0
-        && setgroups(0, NULL) == 0 && setresgid(20002, 20002, 20002) == 0 && setresuid(20002, 20002, 20002) == 0
-        && prctl(PR_SET_DUMPABLE, 0L, 0L, 0L, 0L) == 0
-        && getresuid(&real_user, &effective_user, &saved_user) == 0
-        && real_user == 20002 && effective_user == 20002 && saved_user == 20002
-        && getresgid(&real_group, &effective_group, &saved_group) == 0
-        && real_group == 20002 && effective_group == 20002 && saved_group == 20002
-        && getgroups(0, NULL) == 0 && prctl(PR_GET_NO_NEW_PRIVS, 0L, 0L, 0L, 0L) == 1
-        && syscall(SYS_capget, &header, caps) == 0
-        && (caps[0].effective | caps[0].permitted | caps[0].inheritable
-            | caps[1].effective | caps[1].permitted | caps[1].inheritable) == 0;
 }
 
 static int send_frame(unsigned char kind, const unsigned char *bytes, size_t length)
@@ -327,7 +293,35 @@ static enum result handle_dns_tcp(int client)
     return status;
 }
 
-static enum result serve(int listener, int udp_dns, int tcp_dns)
+static enum result handle_directory(int client)
+{
+    unsigned char prefix[2], body[BLOCK], kind;
+    if (!set_timeouts(client) || read_exact(client, prefix, sizeof(prefix)) != 1) {
+        return KEEP_LISTENING;
+    }
+    size_t length = ((size_t)prefix[0] << 8) | prefix[1];
+    if (length == 0 || length > BLOCK || read_exact(client, body, length) != 1) {
+        return KEEP_LISTENING;
+    }
+    if (send_frame(DIRECTORY_REQUEST, body, length) != 0) {
+        return BROKEN;
+    }
+    int received = receive_frame(&kind, body, &length);
+    if (received == 0) {
+        return HOST_CLOSED;
+    }
+    if (received != 1 || kind != DIRECTORY_REPLY || length == 0) {
+        return BROKEN;
+    }
+    prefix[0] = (unsigned char)(length >> 8);
+    prefix[1] = (unsigned char)length;
+    if (write_all(client, prefix, sizeof(prefix)) == 0) {
+        (void)write_all(client, body, length);
+    }
+    return KEEP_LISTENING;
+}
+
+static enum result serve(int listener, int udp_dns, int tcp_dns, bool directory)
 {
     for (;;) {
         struct pollfd inputs[] = {
@@ -353,7 +347,11 @@ static enum result serve(int listener, int udp_dns, int tcp_dns)
             if (client < 0) {
                 return BROKEN;
             }
-            result = dns_tcp ? handle_dns_tcp(client) : handle_client(client, udp_dns);
+            if (directory) {
+                result = handle_directory(client);
+            } else {
+                result = dns_tcp ? handle_dns_tcp(client) : handle_client(client, udp_dns);
+            }
             close(client);
         }
         if (result != KEEP_LISTENING) {
@@ -378,7 +376,8 @@ static int bind_local(unsigned short port, int type)
 int main(int argc, char **argv)
 {
     struct stat in, out;
-    if (argc != 6 || (strcmp(argv[5], "tcp") != 0 && strcmp(argv[5], "dns") != 0 && strcmp(argv[5], "permit") != 0)
+    bool directory = argc == 6 && strcmp(argv[5], "directory") == 0;
+    if (argc != 6 || (!directory && strcmp(argv[5], "tcp") != 0 && strcmp(argv[5], "dns") != 0 && strcmp(argv[5], "permit") != 0)
         || geteuid() != 0 || syscall(SYS_close_range, 3U, ~0U, 0U) != 0
         || !is_pipe(STDIN_FILENO, O_RDONLY, &in) || !is_pipe(STDOUT_FILENO, O_WRONLY, &out)
         || (in.st_dev == out.st_dev && in.st_ino == out.st_ino)) {
@@ -389,7 +388,7 @@ int main(int argc, char **argv)
         fputs("P110 relay refused network namespace or loopback\n", stderr);
         return 1;
     }
-    bool dns = strcmp(argv[5], "tcp") != 0;
+    bool dns = !directory && strcmp(argv[5], "tcp") != 0;
     int udp_dns = dns ? bind_local(53, SOCK_DGRAM) : -1;
     int tcp_dns = dns ? bind_local(53, SOCK_STREAM) : -1;
     if (dns && (udp_dns < 0 || tcp_dns < 0)) {
@@ -401,7 +400,7 @@ int main(int argc, char **argv)
         return 1;
     }
     if (dprintf(STDERR_FILENO, "RELAY uid=20002 gid=20002 nonTTY=1 stdin=fifo stdout=fifo %s\n", argv[1]) < 0
-        || dprintf(STDOUT_FILENO, "P110 %s %s %s\n", argv[2], argv[3], argv[4]) < 0) {
+        || dprintf(STDOUT_FILENO, "%s %s %s %s\n", directory ? "P202" : "P110", argv[2], argv[3], argv[4]) < 0) {
         return 1;
     }
     unsigned char kind, handshake[BLOCK];
@@ -421,7 +420,7 @@ int main(int argc, char **argv)
             }
         }
     }
-    int listener = bind_local(1080, SOCK_STREAM);
+    int listener = bind_local(directory ? 1082 : 1080, SOCK_STREAM);
     if (listener < 0 || listen(listener, 8) != 0 || (dns && listen(tcp_dns, 8) != 0)) {
         fputs("P110 relay listener refused\n", stderr);
         return 1;
@@ -429,7 +428,10 @@ int main(int argc, char **argv)
     if (dns) {
         fputs("P111 private DNS UDP/TCP 127.0.0.1:53\n", stderr);
     }
-    enum result result = serve(listener, udp_dns, tcp_dns);
+    if (directory) {
+        fputs("P202 private directory listener 127.0.0.1:1082\n", stderr);
+    }
+    enum result result = serve(listener, udp_dns, tcp_dns, directory);
     close(listener);
     if (dns) {
         close(udp_dns);

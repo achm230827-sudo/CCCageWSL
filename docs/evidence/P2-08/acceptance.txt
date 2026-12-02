@@ -1,0 +1,526 @@
+# P2-08 sanitized acceptance record
+# 2026-12-01 Asia/Shanghai
+# The two verified generations and shared policy revision are relabeled in each successful run.
+# Registration IDs, runtime paths and temporary endpoint ports are omitted.
+
+## Release and probe build
+POWERSHELL 7.6.9
+DOTNET_SDK 10.0.404
+ZIG 0.15.2
+ALPINE_FIXTURE 3.24.4
+MIHOMO 1.19.34
+    0 个警告
+    0 个错误
+BUILD host-dll sha256=37EF5A519221B113F7EAA70B9EC19C02BD5692D9CE88B813877E965439FD54B7
+BUILD proxy-config-tests-dll sha256=3E182AF19F52825CC1FD70FC503F9060172706B2F7A2F527BA50705F15A0FDEB
+BUILD launch-gate sha256=06D3F056F2AD4B9F0AA1111B76E3CE2CE3492FD28067D03AD6B61DEDF75D9A49
+BUILD business-relay sha256=F80767520CE741A2962E580FDB0AF7F2BCABA3F1C5C5A9C64EF35E60CC219378
+BUILD sharefs sha256=657BDEC25CF37593AF532B23C23E92B2526458B0E91DA5A372009D499C42EE48
+BUILD joint-probe sha256=F7A7A8B059AEA3DBC808AEF4EC88FA79F5B30B951C8C8982A5CF733B2B8A2BF3
+BUILD mihomo sha256=513EC525D782E29E00DD92B25F25623B3811A9B2FC5C51D95E1190BCC7FA0D3C
+
+## First completed run
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=1 control=1
+P113_PROTECTED lan accepted=1 control=1
+P208_WINDOWS_RECORD control=True extra=0 samples=89 maxGapMs=54
+P208_WINDOWS_CONTROL pid=29248 exit=73
+P115_PIPE_CONTROL operation=set-egress-policy result=forbidden
+P115_PIPE_CONTROL operation=read-proxy-credentials result=forbidden
+P115_PIPE_CONTROL operation=execute-windows-command result=forbidden
+P115_PIPE_CONTROL operation=fetch-subscription result=forbidden
+P115_PIPE_CONTROL operation=resolve-selected-node result=forbidden
+P115_PIPE_CONTROL operation=status result=offline owner=windows-logon
+P115_BOOTSTRAP_CONTROL https=1 selected-node=1 tls=verified
+P208_ALTERNATE_CONTROL node=B tcp=1 dns=1
+P115_CREDENTIAL_CONTROL windows-owner-read=verified
+P208_CASE scenario=dns
+P208_WSL product=stopped independent=running registrations=matched
+P208_FILE_CHANNEL generation=matched service=P203
+P208_WINDOWS_RECORD control=True extra=0 samples=264 maxGapMs=54
+P208_FILES phase=offline windows-write=1 guest-writes=2
+CHANNEL registration=product generation=g1 wslPid=15096 corePid=24152 node=joint-A
+PERMIT online revision=r1 recovery=False
+CONTROL tick=64 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=3 control=3
+P113_PROTECTED lan accepted=3 control=3
+P208_WSL product=running independent=running registrations=matched
+P208_WINDOWS_RECORD control=True extra=0 samples=489 maxGapMs=54
+P208_DNS_UPSTREAM status=503 selected=A
+CONTROL tick=66 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=4 control=4
+P113_PROTECTED lan accepted=4 control=4
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY g1
+P208_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P208_OFFLINE workload=pass child=pass shared=read-write
+P112_DEFAULT_DENIED
+P116_PARENT_DNS selected-answer=verified
+P208_ONLINE workload=pass child=pass management=denied shared=live
+P110_FLOW_VERIFIED
+P112_RELAY_EXITED
+P208_FILE_CLOSE workload=0 child=0
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P116_DENIED workload=pass child=pass
+P208_FAULT workload=pass child=pass tcp=closed dns=closed file=authorized
+P110_DISCONNECTED no-proxy=blocked
+P112_INFLIGHT_DISCARDED
+PASS gateway opened=1 denied=12 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+P208_GATEWAY protected-denied=12 mappings=1
+PASS permit revoked fault=DnsUnavailable revokedMs=94 guestMs=7141
+P208_FILE_BACKEND private-mount=matched
+P208_DNS_ENDPOINT selected=A verified=2 ordinary=2 protected=2 management-names=4 pending=1 other=0
+P208_FILE_DECISIONS matched-writes=2 outside-denials=2
+P208_WINDOWS_RECORD control=True extra=0 samples=788 maxGapMs=54
+P208_WSL product=stopped independent=running registrations=matched
+P208_ENDPOINTS scenario=dns tcp-A=1 tcp-B-control=1 other=0 closed=1 pending-dns=closed
+P208_RETAINED scenario=dns share=retained unselected=matched selection=A fault=DnsUnavailable
+P208_CASE scenario=file
+P208_WSL product=stopped independent=running registrations=matched
+P208_FILE_CHANNEL generation=matched service=P203
+P208_WINDOWS_RECORD control=True extra=0 samples=881 maxGapMs=54
+P208_FILES phase=offline windows-write=1 guest-writes=2
+CHANNEL registration=product generation=g2 wslPid=25888 corePid=24152 node=joint-A
+PERMIT online revision=r1 recovery=True
+CONTROL tick=140 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=6 control=6
+P113_PROTECTED lan accepted=6 control=6
+P208_WSL product=running independent=running registrations=matched
+P208_WINDOWS_RECORD control=True extra=0 samples=1105 maxGapMs=54
+P208_DISCONNECT file-reply=closed
+P208_FILE_BACKEND private-mount=matched
+CONTROL tick=142 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=7 control=7
+P113_PROTECTED lan accepted=7 control=7
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY g2
+P208_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P208_OFFLINE workload=pass child=pass shared=read-write
+P112_DEFAULT_DENIED
+P116_PARENT_DNS selected-answer=verified
+P208_ONLINE workload=pass child=pass management=denied shared=live
+P110_FLOW_VERIFIED
+P112_RELAY_EXITED
+P208_FILE_CLOSE workload=107 child=107
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P116_DENIED workload=pass child=pass
+P208_FAULT workload=pass child=pass tcp=closed dns=closed file=closed
+P110_DISCONNECTED no-proxy=blocked
+P112_INFLIGHT_DISCARDED
+PASS gateway opened=1 denied=12 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+P208_GATEWAY protected-denied=12 mappings=1
+PASS permit revoked fault=ChannelDisconnected revokedMs=103 guestMs=7124
+P208_DNS_ENDPOINT selected=A verified=2 ordinary=2 protected=2 management-names=4 pending=1 other=0
+P208_FILE_DECISIONS matched-writes=2 outside-denials=2
+P208_WINDOWS_RECORD control=True extra=0 samples=1403 maxGapMs=54
+P208_WSL product=stopped independent=running registrations=matched
+P208_ENDPOINTS scenario=file tcp-A=2 tcp-B-control=1 other=0 closed=2 pending-dns=closed
+P208_RETAINED scenario=file share=retained unselected=matched selection=A fault=ChannelDisconnected
+P115_HOST_RECORD pipe-accepts=7 expected=7 bootstrap-lookups=2 https=1 credential-intact=1
+P208_WINDOWS_RECORD control=True extra=0 samples=1407 maxGapMs=54
+PASS joint isolation with live share, delegated operations denied, DNS and file-channel faults closed
+CONTROL tick=180 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=8 control=8
+P113_PROTECTED lan accepted=8 control=8
+PASS six independent WSL samples and two separate joint launch generations
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+## Second completed run
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+Windows 版本: 10.0.19045.6456
+WSL_LIST Debian default=1 state=Stopped version=2
+WSL_LIST product state=Stopped version=2
+WSL_LIST control state=Stopped version=2
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=1 control=1
+P113_PROTECTED lan accepted=1 control=1
+P208_WINDOWS_RECORD control=True extra=0 samples=86 maxGapMs=40
+P208_WINDOWS_CONTROL pid=29244 exit=73
+P115_PIPE_CONTROL operation=set-egress-policy result=forbidden
+P115_PIPE_CONTROL operation=read-proxy-credentials result=forbidden
+P115_PIPE_CONTROL operation=execute-windows-command result=forbidden
+P115_PIPE_CONTROL operation=fetch-subscription result=forbidden
+P115_PIPE_CONTROL operation=resolve-selected-node result=forbidden
+P115_PIPE_CONTROL operation=status result=offline owner=windows-logon
+P115_BOOTSTRAP_CONTROL https=1 selected-node=1 tls=verified
+P208_ALTERNATE_CONTROL node=B tcp=1 dns=1
+P115_CREDENTIAL_CONTROL windows-owner-read=verified
+P208_CASE scenario=dns
+P208_WSL product=stopped independent=running registrations=matched
+SHARE_START directory=Allowed
+P208_FILE_CHANNEL generation=matched service=P203
+P208_WINDOWS_RECORD control=True extra=0 samples=249 maxGapMs=40
+P208_FILES phase=offline windows-write=1 guest-writes=2
+CHANNEL registration=product generation=g1 wslPid=28984 corePid=27568 node=joint-A
+PERMIT online revision=r1 recovery=False
+CASE independent control while the product flow is held
+CONTROL tick=61 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=3 control=3
+P113_PROTECTED lan accepted=3 control=3
+P208_WSL product=running independent=running registrations=matched
+P208_WINDOWS_RECORD control=True extra=0 samples=473 maxGapMs=40
+P208_DNS_UPSTREAM status=503 selected=A
+CASE independent WSL while the product egress is revoked
+CONTROL tick=63 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=4 control=4
+P113_PROTECTED lan accepted=4 control=4
+P208_FILE_BACKEND private-mount=matched
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+runc version 1.5.3
+libseccomp: 2.6.1
+P114_WSL_CONFIG interop=off automount=off
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532351] pid:[4026532350] ipc:[4026532336]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	100	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 100 net:[4026532357] mnt:[4026532353] pid:[4026532356] ipc:[4026532355] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	107	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 107 net:[4026532357] mnt:[4026532353] pid:[4026532356] ipc:[4026532355] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY g1
+RELAY uid=20002 gid=20002 nonTTY=1 stdin=fifo stdout=fifo net:[4026532357]
+P208_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P208_OFFLINE workload=pass child=pass shared=read-write
+P112_DEFAULT_DENIED
+P111 private DNS UDP/TCP 127.0.0.1:53
+P116_PARENT_DNS selected-answer=verified
+P208_ONLINE workload=pass child=pass management=denied shared=live
+P110_FLOW_VERIFIED
+P112_RELAY_EXITED
+P208_FILE_CLOSE workload=0 child=0
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	100	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 100 net:[4026532357] mnt:[4026532353] pid:[4026532356] ipc:[4026532355] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	107	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 107 net:[4026532357] mnt:[4026532353] pid:[4026532356] ipc:[4026532355] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P116_DENIED workload=pass child=pass
+P208_FAULT workload=pass child=pass tcp=closed dns=closed file=authorized
+P110_DISCONNECTED no-proxy=blocked
+P111_DNS_OFFLINE no-resolver=reachable
+P112_INFLIGHT_DISCARDED
+PASS gateway opened=1 denied=12 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+P208_GATEWAY protected-denied=12 mappings=1
+PASS permit revoked fault=DnsUnavailable revokedMs=88 guestMs=7023
+WSL_RESOURCE product state=Stopped version=2
+P208_DNS_ENDPOINT selected=A verified=2 ordinary=2 protected=2 management-names=4 pending=1 other=0
+P208_FILE_DECISIONS matched-writes=2 outside-denials=2
+P208_WINDOWS_RECORD control=True extra=0 samples=769 maxGapMs=40
+P208_WSL product=stopped independent=running registrations=matched
+P208_ENDPOINTS scenario=dns tcp-A=1 tcp-B-control=1 other=0 closed=1 pending-dns=closed
+P208_RETAINED scenario=dns share=retained unselected=matched selection=A fault=DnsUnavailable
+P208_CASE scenario=file
+P208_WSL product=stopped independent=running registrations=matched
+SHARE_START directory=Allowed
+P208_FILE_CHANNEL generation=matched service=P203
+P208_WINDOWS_RECORD control=True extra=0 samples=858 maxGapMs=40
+P208_FILES phase=offline windows-write=1 guest-writes=2
+CHANNEL registration=product generation=g2 wslPid=27532 corePid=27568 node=joint-A
+PERMIT online revision=r1 recovery=True
+CASE independent control while the product flow is held
+CONTROL tick=136 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=6 control=6
+P113_PROTECTED lan accepted=6 control=6
+P208_WSL product=running independent=running registrations=matched
+P208_WINDOWS_RECORD control=True extra=0 samples=1087 maxGapMs=40
+P208_DISCONNECT file-reply=closed
+P208_FILE_BACKEND private-mount=matched
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CASE independent WSL while the product egress is revoked
+CONTROL tick=139 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=7 control=7
+P113_PROTECTED lan accepted=7 control=7
+runc version 1.5.3
+libseccomp: 2.6.1
+P114_WSL_CONFIG interop=off automount=off
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532351] pid:[4026532350] ipc:[4026532336]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	99	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 99 net:[4026532357] mnt:[4026532353] pid:[4026532356] ipc:[4026532355] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	106	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 106 net:[4026532357] mnt:[4026532353] pid:[4026532356] ipc:[4026532355] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY g2
+RELAY uid=20002 gid=20002 nonTTY=1 stdin=fifo stdout=fifo net:[4026532357]
+P208_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P208_OFFLINE workload=pass child=pass shared=read-write
+P112_DEFAULT_DENIED
+P111 private DNS UDP/TCP 127.0.0.1:53
+P116_PARENT_DNS selected-answer=verified
+P208_ONLINE workload=pass child=pass management=denied shared=live
+P110_FLOW_VERIFIED
+P112_RELAY_EXITED
+P208_FILE_CLOSE workload=107 child=107
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	99	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 99 net:[4026532357] mnt:[4026532353] pid:[4026532356] ipc:[4026532355] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	106	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 106 net:[4026532357] mnt:[4026532353] pid:[4026532356] ipc:[4026532355] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P116_DENIED workload=pass child=pass
+P208_FAULT workload=pass child=pass tcp=closed dns=closed file=closed
+P110_DISCONNECTED no-proxy=blocked
+P111_DNS_OFFLINE no-resolver=reachable
+P112_INFLIGHT_DISCARDED
+PASS gateway opened=1 denied=12 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+P208_GATEWAY protected-denied=12 mappings=1
+PASS permit revoked fault=ChannelDisconnected revokedMs=102 guestMs=7048
+WSL_RESOURCE product state=Stopped version=2
+P208_DNS_ENDPOINT selected=A verified=2 ordinary=2 protected=2 management-names=4 pending=1 other=0
+P208_FILE_DECISIONS matched-writes=2 outside-denials=2
+P208_WINDOWS_RECORD control=True extra=0 samples=1382 maxGapMs=40
+P208_WSL product=stopped independent=running registrations=matched
+P208_ENDPOINTS scenario=file tcp-A=2 tcp-B-control=1 other=0 closed=2 pending-dns=closed
+P208_RETAINED scenario=file share=retained unselected=matched selection=A fault=ChannelDisconnected
+P115_HOST_RECORD pipe-accepts=7 expected=7 bootstrap-lookups=2 https=1 credential-intact=1
+P208_WINDOWS_RECORD control=True extra=0 samples=1387 maxGapMs=40
+PASS joint isolation with live share, delegated operations denied, DNS and file-channel faults closed
+CONTROL tick=177 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P113_NAMESPACES wsl=net:[4026531833] lan=net:[4026532214] lanClient=net:[4026532275]
+P113_PROTECTED wsl accepted=8 control=8
+P113_PROTECTED lan accepted=8 control=8
+PASS six independent WSL samples and two separate joint launch generations
+WSL_RESOURCE control state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE control state=Stopped version=2
+WSL_LIST Debian default=1 state=Stopped version=2
+WSL_LIST product state=Stopped version=2
+WSL_LIST control state=Stopped version=2
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+## Initial incomplete attempt
+ATTEMPT 01 pass=0 reason=probe-required-close-success-after-fuse-disconnect
+P208_FAULT workload=pass child=pass tcp=closed dns=closed file=authorized
+P208_DISCONNECT file-reply=closed
+P208_ABORT workload=p208-err-close child=p110-flow-ok
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+## Regressions
+REGRESSION host
+PASS default startup (exit 0)
+PASS status command (exit 0)
+PASS unsupported command (exit 2)
+PASS extra argument (exit 2)
+PASS arbitrary fetch has no CLI entry (exit 2)
+PASS arbitrary lookup has no CLI entry (exit 2)
+PASS authorized status {"status":"offline"}
+PASS Windows pipe ACL permits only the logon SID and denies NETWORK
+PASS Windows anonymous token denied at pipe open
+PASS unverifiable client identity {"error":"forbidden"}
+PASS foreign instance {"error":"forbidden"}
+PASS execute-windows-command {"error":"forbidden"}
+PASS set-egress-policy {"error":"forbidden"}
+PASS read-proxy-credentials {"error":"forbidden"}
+PASS fetch-subscription {"error":"forbidden"}
+PASS resolve-selected-node {"error":"forbidden"}
+PASS resolve-business-dns {"error":"forbidden"}
+PASS arbitrary bootstrap URL {"error":"invalid_request"}
+PASS arbitrary bootstrap name {"error":"invalid_request"}
+PASS missing parameter {"error":"invalid_request"}
+PASS extra identity parameter {"error":"invalid_request"}
+PASS duplicate operation {"error":"invalid_request"}
+PASS non-string instance ID {"error":"invalid_request"}
+PASS invalid instance ID {"error":"invalid_request"}
+PASS empty instance ID {"error":"invalid_request"}
+PASS padded instance ID {"error":"invalid_request"}
+PASS malformed JSON {"error":"invalid_request"}
+PASS trailing JSON {"error":"invalid_request"}
+PASS invalid Unicode escape {"error":"invalid_request"}
+PASS oversized message {"error":"invalid_request"}
+PASS unverifiable caller with arbitrary bootstrap URL {"error":"forbidden"}
+PASS invalid UTF-8 {"error":"invalid_request"}
+PASS maximum size message {"status":"offline"}
+PASS idle connection closed at the server deadline
+PASS authorized status after denials and timeout {"status":"offline"}
+
+REGRESSION p203
+PASS original directory sharing, bidirectional changes, notifications and diagnostics
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+REGRESSION p207
+PASS coexistence start, stop, fault, revocation, owned cleanup and recovery
+PASS 14 independent continuity samples and four verified retirements
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+REGRESSION p115
+PASS alternate B positive control tcp=1 dns=1 peerPid=13520
+PASS gateway opened=1 denied=12 toPeer=131072 fromPeer=131080
+PASS business DNS replies=10
+PASS gateway address policy denied 9 live IP requests before fixture mapping
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+
+REGRESSION p116
+P116_ROUND proxy-core node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND gateway node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND management-renewal node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND data-channel node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND dns-service node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND dns-service-without-inflight-query node=A tcp=closed bytes=131072 dns=3 inFlight=absent healthCheck=failed new=denied
+P116_ROUND invalid-active-configuration node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND dns-and-proxy node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND dns-and-channel node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND proxy-and-channel node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND dns-proxy-and-channel node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND selected-node node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+P116_ROUND restored-node-and-orderly-disconnect node=A tcp=closed bytes=131072 dns=3 inFlight=closed new=denied
+PASS permit revoked fault=CoreExited revokedMs=3 guestMs=6936
+PASS permit revoked fault=ConfigurationChanged revokedMs=42 guestMs=7050
+PASS permit revoked fault=ControlLost revokedMs=1397 guestMs=7122
+PASS permit revoked fault=ChannelDisconnected revokedMs=3 guestMs=7143
+PASS permit revoked fault=DnsUnavailable revokedMs=1 guestMs=7021
+PASS permit revoked fault=DnsUnavailable revokedMs=1783 guestMs=4171
+PASS permit revoked fault=ConfigurationChanged revokedMs=7 guestMs=7012
+PASS permit revoked fault=CoreExited revokedMs=3 guestMs=7007
+PASS permit revoked fault=ChannelDisconnected revokedMs=1 guestMs=7133
+PASS permit revoked fault=CoreExited revokedMs=3 guestMs=7102
+PASS permit revoked fault=CoreExited revokedMs=3 guestMs=7012
+PASS permit revoked fault=DnsUnavailable revokedMs=3 guestMs=7117
+PASS permit revoked fault=ChannelDisconnected revokedMs=10 guestMs=7131
+PASS 12 scoped network faults and 12 explicit same-node recoveries on actual WSL; B only served independent controls
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+
+## Final recheck
+PASS owned WSL generation receipts are absent
+PASS project Mihomo processes exited
+PASS final WSL snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS removed the untrusted development certificate generated by this build and verified the earlier certificate remained

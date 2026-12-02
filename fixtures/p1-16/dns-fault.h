@@ -19,8 +19,14 @@ static void fault_parent(void)
     if (!no_direct(protected_port, control_port)) {
         stop_at("p116-err-pre");
     }
+#ifdef JOINT_ACCEPTANCE
+    int shared_edit = joint_before_permit(false);
+#endif
     record("p116-parent-off");
     wait_for_proxy();
+#ifdef JOINT_ACCEPTANCE
+    joint_online(shared_edit, protected_port, control_port);
+#endif
     if (!lookup("ordinary.p111.test", AF_INET, "23.45.67.89")) {
         stop_at("p116-err-on");
     }
@@ -31,7 +37,11 @@ static void fault_parent(void)
         || !no_direct(protected_port, control_port) || !lookup("offline.p111.test", AF_INET, NULL)) {
         stop_at("p116-err-post");
     }
+#ifdef JOINT_ACCEPTANCE
+    joint_after_fault(shared_edit, false);
+#else
     stop_at("p116-parent-end");
+#endif
 }
 
 static void check_fault_dns(int fd, int flow)

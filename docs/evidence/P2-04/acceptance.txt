@@ -1,0 +1,158 @@
+# P2-04 managed Windows shared path acceptance
+# Final run on 2026-12-01 (Asia/Shanghai)
+# Scoped fixture IDs, registration paths and temporary ports are omitted.
+
+BUILD Release SDK=10.0.404 warnings=0 errors=0
+SHA256 97A2DBD1CFA74B40A1CF91F9553FA0BFCA2909B517DF343F2C958FAF9488E95B src/CCCageWSL.Host/bin/Release/net10.0/CCCageWSL.Host.dll
+SHA256 5E8AB894B69E47928E8BD7268D9CCE4B850632566E28BF261F37EB32BE5DFCD4 tests/CCCageWSL.Host.ProxyConfig.Tests/bin/Release/net10.0/CCCageWSL.Host.ProxyConfig.Tests.dll
+SHA256 1BDB810111256F74582393A6DEC0A32CF7D9EA63173EA720822BCCF4A40E9346 .artifacts/P1-04/gate
+SHA256 657BDEC25CF37593AF532B23C23E92B2526458B0E91DA5A372009D499C42EE48 .artifacts/P2-03/sharefs
+SHA256 CBB0D8991E13FE6B3D6D570ABDB6A87B5AEE9CF96E74088D528C0D14079D88C6 .artifacts/P2-04/probe
+
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+Windows 版本: 10.0.19045.6456
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-[id]          Stopped         2
+  CCCageWSL-P1-05-Control-[id]    Stopped         2
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P204_CONTROL before
+CONTROL tick=3 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P204_FIXTURE .runtime/P2-04/[run] synthetic-only
+P204_WINDOWS_ALIASES file-symlink=1 directory-symlink=1 junction=1 hardlink=1 target=synthetic
+P204_GRANT original mode=read-write revision=1
+runc version 1.5.3
+libseccomp: 2.6.1
+sharefs: OK
+directory-inputs: OK
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	67	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 67 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	74	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 74 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY [generation]
+P203_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P204_DECISION Stat file-symlink.txt OutsideScope
+P204_DECISION Stat file-symlink.txt OutsideScope
+P204_DECISION Stat file-symlink.txt OutsideScope
+P204_DECISION Stat file-symlink.txt OutsideScope
+P204_DECISION Stat dir-symlink OutsideScope
+P204_DECISION Stat dir-symlink OutsideScope
+P204_DECISION Stat dir-symlink OutsideScope
+P204_DECISION Stat dir-symlink OutsideScope
+P204_DECISION Stat junction OutsideScope
+P204_DECISION Stat junction OutsideScope
+P204_DECISION Stat junction OutsideScope
+P204_DECISION Stat junction OutsideScope
+P204_DECISION Stat hardlink.txt OutsideScope
+P204_DECISION Stat hardlink.txt OutsideScope
+P204_DECISION Stat hardlink.txt OutsideScope
+P204_DECISION Stat hardlink.txt OutsideScope
+P204_DECISION Stat protected.txt NotFound
+P204_DECISION Stat protected.txt NotFound
+P204_WINDOWS_CONTROL ok-child.txt original-write=verified
+P204_CONTROL mounted
+CONTROL tick=18 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P204_WINDOWS_CONTROL ok-workload.txt original-write=verified
+P204_WINDOWS_REPLACE save-workload.txt old-id=00020000000ACEFB new-id=00030000000ACF0C
+P204_WINDOWS_REPLACE save-child.txt old-id=00020000000ACF00 new-id=00030000000ACEFB
+P204_DECISION ReadRange save-workload.txt DirectoryChanged
+P204_DECISION WriteRange save-workload.txt DirectoryChanged
+P204_DECISION ReadRange save-child.txt DirectoryChanged
+P204_DECISION WriteRange save-child.txt DirectoryChanged
+P204_REOPEN save-workload.txt new-id=00030000000ACF0C Allowed
+P204_REOPEN save-child.txt new-id=00030000000ACEFB Allowed
+P204_WINDOWS_RENAME nested moved-out
+P204_DECISION ReadRange nested/workload.txt NotFound
+P204_DECISION WriteRange nested/workload.txt NotFound
+P204_DECISION Stat nested NotFound
+P204_DECISION Stat nested NotFound
+P204_DECISION ReadRange nested/child.txt NotFound
+P204_DECISION WriteRange nested/child.txt NotFound
+P204_DECISION Stat nested NotFound
+P204_WINDOWS_RENAME grant-root replaced-same-name
+P204_CONTROL root-replaced
+CONTROL tick=19 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P204_DECISION ReadRange grant-workload.txt DirectoryChanged
+P204_DECISION ReadRange grant-child.txt DirectoryChanged
+P204_DECISION WriteRange grant-workload.txt DirectoryChanged
+P204_DECISION WriteRange grant-child.txt DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P204_DECISION Stat <root> DirectoryChanged
+P203_WORKLOAD_OK
+WSL_RESOURCE product state=Stopped version=2
+P204_PROTECTED_FILE unselected/canary.txt sha256=AEB970D5691F95C5A56E1D2DE55BFEC9A5C84AC8572D501FEF32DDE7B70D78A3 unchanged
+P204_PROTECTED_FILE protected.txt sha256=EEC554E88F8E28735FC1E7BF7CE50D5DBD5F387C35B266F644F7DA2E7AFBB56A unchanged
+P204_PROTECTED_FILE retired-nested/workload.txt sha256=101AC640208D53FB0D40D2A614C27A5760B6745AC98E1406BEBEB130B26239AD unchanged
+P204_PROTECTED_FILE retired-original/grant-workload.txt sha256=86E7C82663D3290CC1BA26AB3E2A2BB3B0A5341548C157E6E642EA5DEEDA71B6 unchanged
+P204_PROTECTED_FILE original/grant-workload.txt sha256=82185BBB2DA13332E0FF4B2FC4020422C999C310CE6DDFF697933390DB981A19 unchanged
+P204_PROTECTED_FILE retired-nested/child.txt sha256=101AC640208D53FB0D40D2A614C27A5760B6745AC98E1406BEBEB130B26239AD unchanged
+P204_PROTECTED_FILE retired-original/grant-child.txt sha256=86E7C82663D3290CC1BA26AB3E2A2BB3B0A5341548C157E6E642EA5DEEDA71B6 unchanged
+P204_PROTECTED_FILE original/grant-child.txt sha256=82185BBB2DA13332E0FF4B2FC4020422C999C310CE6DDFF697933390DB981A19 unchanged
+P204_PROTECTED hashes=8 unchanged
+PASS shared path boundary for both managed processes
+P204_CONTROL after
+CONTROL tick=23 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+PASS managed processes and 4 independent WSL continuity samples
+WSL_RESOURCE control state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE control state=Stopped version=2
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-[id]          Stopped         2
+  CCCageWSL-P1-05-Control-[id]    Stopped         2
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+REGRESSION host CLI and management passed=35
+REGRESSION P2-03
+PASS original directory sharing, bidirectional changes, notifications and diagnostics
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+REGRESSION P2-02
+PASS directory authorization decisions=34 allowed=14
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C

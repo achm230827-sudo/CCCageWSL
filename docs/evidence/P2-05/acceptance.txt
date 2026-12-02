@@ -1,0 +1,139 @@
+# P2-05 Windows editing and managed Linux execution
+# Final run on 2026-12-01 (Asia/Shanghai)
+# Fixture IDs, registration paths and temporary ports are omitted.
+
+BUILD Release SDK=10.0.404 warnings=0 errors=0
+SHA256 BCF6F820F0F30670677A38D195457B18FDC3CA5C17E53211A411D6AC8FEAAE5B src/CCCageWSL.Host/bin/Release/net10.0/CCCageWSL.Host.dll
+SHA256 5833B0CE5C0DBF55C57E83DC7AEB5D3F8B379A498D01204FEEB97D921AFBC3A4 tests/CCCageWSL.Host.ProxyConfig.Tests/bin/Release/net10.0/CCCageWSL.Host.ProxyConfig.Tests.dll
+SHA256 1894828BB246471B3F3E30C083D160442FA88A662D8D5C07F282432B55520495 .artifacts/P1-04/gate
+SHA256 657BDEC25CF37593AF532B23C23E92B2526458B0E91DA5A372009D499C42EE48 .artifacts/P2-03/sharefs
+SHA256 A6823C987CF849A6C2357F315D6FD8EFB562FDCFB3BECC37574265B0D41D9EEE .artifacts/P2-05/probe
+SHA256 C80035B75109916F41A84F3934D078CFB6F17D3EEEC46BE043DA0FA9A1697A95 .artifacts/P2-05/p205-no-auto-exec.exe
+
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+Windows 版本: 10.0.19045.6456
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-[id]          Stopped         2
+  CCCageWSL-P1-05-Control-[id]    Stopped         2
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P205_CONTROL before
+CONTROL tick=3 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P205_WINDOWS_RECORD control=True extra=0 samples=83 maxGapMs=40
+P205_WINDOWS_CONTROL pid=[process] exit=73
+P205_FIXTURE .runtime/P2-05/[run] synthetic-only
+P205_GRANT original mode=read-write revision=1
+runc version 1.5.3
+libseccomp: 2.6.1
+sharefs: OK
+directory-inputs: OK
+./git-2.54.1-r0.apk: OK
+./libncursesw-6.6_p20260516-r0.apk: OK
+./lua5.4-5.4.8-r0.apk: OK
+./lua5.4-libs-5.4.8-r0.apk: OK
+./pcre2-10.49-r0.apk: OK
+./readline-8.3.3-r1.apk: OK
+P205_TOOLS verified-apk=6 formatter=locked unpacked-for-generation=1
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	85	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 85 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	93	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 93 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P205_WORK_MOUNT 363 358 0:118 / /work rw,nosuid,nodev,noexec,relatime - tmpfs tmpfs rw,size=16384k,mode=700,uid=20001,gid=20001
+READY [generation]
+P203_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P205_CONTROL mounted
+CONTROL tick=24 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+P205_WINDOWS_VIEW source=3 canaries=2 ntfs-id=00020000000ACF90
+P205_WINDOWS_SAVE ntfs-id=00020000000ACF90 source=0fd17cc6bd19549a0f1a92f4a3ad2c83237e3ce00b0aaba543be922faa58ccaf
+P205_WINDOWS_RECORD control=True extra=0 samples=238 maxGapMs=40
+P205_LINUX_START windows-notice=1 read-same-descriptor=1 explicit=1
+P205_WINDOWS_RECORD control=True extra=0 samples=255 maxGapMs=40
+P205_LINUX_IDENTITY workflow uid=20001 gid=20001 caps=0 noNewPrivs=1 seccomp=2 namespaces=matched cgroup=matched
+Lua 5.4.8  Copyright (C) 1994-2025 Lua.org, PUC-Rio
+stylua 2.6.0
+git version 2.54.1
+P205_BUILD source=0fd17cc6bd19549a0f1a92f4a3ad2c83237e3ce00b0aaba543be922faa58ccaf bytecode=8d67df6bff9c9ad77ace545f01ff8dfb1024a0008a043a5cfa5fce47d0a089ed
+P205_TEST compiled=1 expected=42 actual=42 passed=1
+P205_LINUX_IDENTITY pre-commit uid=20001 gid=20001 caps=0 noNewPrivs=1 seccomp=2 namespaces=matched cgroup=matched
+P205_HOOK reject unformatted-index
+P205_FORMAT original-updated=1 sha256=31fa1c7f1cb9782758d2fc39dc5522aa3adb7556372cd5e180eee3849465558d
+P205_LINUX_IDENTITY pre-commit uid=20001 gid=20001 caps=0 noNewPrivs=1 seccomp=2 namespaces=matched cgroup=matched
+P205_HOOK accept formatted-index
+P205_GIT commit=d4723da03c807b678530c9a33fa33a3118fff059 committed-source=31fa1c7f1cb9782758d2fc39dc5522aa3adb7556372cd5e180eee3849465558d failed-commit-without-head=1
+P205_WINDOWS_FORMAT ntfs-id=00020000000ACF90 sha256=31fa1c7f1cb9782758d2fc39dc5522aa3adb7556372cd5e180eee3849465558d native-notice=1
+P205_CONTROL after-workflow
+P203_WORKLOAD_OK
+CONTROL tick=37 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+WSL_RESOURCE product state=Stopped version=2
+P205_WINDOWS_RECORD control=True extra=0 samples=276 maxGapMs=40
+P205_WINDOWS_NO_AUTOEXEC unexpected-processes=0 command-marker=absent
+PASS Windows view and save, managed build, test, format and Git hooks
+P205_CONTROL after
+CONTROL tick=41 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+PASS managed processes and 4 independent WSL continuity samples
+WSL_RESOURCE control state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE control state=Stopped version=2
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-[id]          Stopped         2
+  CCCageWSL-P1-05-Control-[id]    Stopped         2
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+PASS two successful runs produced identical bytecode, formatted source and commit object digests
+REGRESSION host CLI and management passed=35
+REGRESSION P1-04
+PASS test-wsl stop unregistered-target denied (exit 2)
+PASS test-wsl start namespace denied (exit 1)
+PASS test-wsl start identity denied (exit 1)
+PASS test-wsl start handles denied (exit 1)
+PASS test-wsl start channels denied (exit 1)
+PASS test-wsl start denied (exit 1)
+PASS test-wsl stop denied (exit 1)
+PASS wrong generation left the verified workload running
+PASS guarded start, targeted stop and repeat
+REGRESSION P2-03
+PASS original directory sharing, bidirectional changes, notifications and diagnostics
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+REGRESSION P2-04
+PASS shared path boundary for both managed processes
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C

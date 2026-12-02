@@ -25,6 +25,7 @@ internal static class WslTestDistribution
     private sealed record RegisteredResource(Guid Id, string BasePath, int Version, WslTestStorage.DiskIdentity Disk);
 
     private sealed record BusinessFixture(MihomoGateway Gateway, IPEndPoint Echo, CancellationToken Cancellation, WslEgressFixture Egress);
+    private sealed record ProjectRequest(string Operation, string Id, string? Archive);
 
     public static Task<int> RunAsync(string operation, string check = "normal") =>
         RunAsync(operation, check, control: false);
@@ -32,15 +33,26 @@ internal static class WslTestDistribution
     public static Task<int> RunControlAsync(string operation) =>
         RunAsync(operation, "normal", control: true);
 
+    public static Task<int> RunProjectAsync(string operation, string id, string? archive = null) =>
+        RunAsync("project", "normal", control: false, project: new ProjectRequest(operation, id, archive));
+
     internal static Task<int> RunBusinessFixtureAsync(
         MihomoGateway gateway, IPEndPoint echo, CancellationToken cancellation, WslEgressFixture egress) =>
         RunAsync("business-fixture", "normal", control: false, new BusinessFixture(gateway, echo, cancellation, egress));
 
+    internal static Task<int> RunDirectoryFixtureAsync(WslDirectoryFixture fixture, CancellationToken cancellation) =>
+        RunAsync("directory-fixture", "normal", control: false, directory: fixture, cancellation: cancellation);
+
     private static async Task<int> RunAsync(
-        string operation, string check, bool control, BusinessFixture? business = null)
+        string operation, string check, bool control, BusinessFixture? business = null, ProjectRequest? project = null,
+        WslDirectoryFixture? directory = null, CancellationToken cancellation = default)
     {
         try
         {
+            if (project is not null)
+            {
+                ProjectArchive.CheckProjectId(project.Id);
+            }
             using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
             if (identity.ImpersonationLevel != TokenImpersonationLevel.None)
             {
@@ -104,13 +116,23 @@ internal static class WslTestDistribution
                 }
                 return 0;
             }
-            if (business is not null || operation is "start" or "start-offline" or "stop")
+            if (project is not null || business is not null || directory is not null || operation is "start" or "start-offline" or "stop")
             {
                 var target = record.Registration
                     ?? throw new InvalidOperationException("The prepared WSL fixture has not been registered.");
                 var lifecycle = new WslTestLifecycle(repository, runtime, name, record.ResourceId, target.Id,
                     () => VerifyOwnership(target, installPath, name, owner));
-                if (business is not null)
+                if (project is not null)
+                {
+                    string state = await RunProjectAsync(lifecycle, project);
+                    Report(record, name, state, relativeDirectory);
+                }
+                else if (directory is not null)
+                {
+                    await lifecycle.RunDirectoryFixtureAsync(directory, cancellation);
+                    Report(record, name, "Stopped", relativeDirectory);
+                }
+                else if (business is not null)
                 {
                     var (config, protectedPorts) = await ControlConfigAsync(repository, owner);
                     if (business.Egress.ProtectedWindowsPort is not null && protectedPorts is null)
@@ -156,6 +178,28 @@ internal static class WslTestDistribution
             Console.Error.WriteLine($"WSL test fixture failed. {error.Message}");
             return 1;
         }
+    }
+
+    private static async Task<string> RunProjectAsync(WslTestLifecycle lifecycle, ProjectRequest project)
+    {
+        if (project.Operation is "start" or "probe")
+        {
+            await lifecycle.StartAsync(project.Operation == "probe" ? "project-probe" : "project", project: project.Id);
+            return "RunningOffline";
+        }
+        using var archive = project.Archive is null ? null : new WslTestStorage.ProjectArchivePath(project.Archive);
+        if (project.Operation == "export")
+        {
+            archive!.CheckNew();
+            byte[] data = await lifecycle.TransferProjectAsync(project.Operation, project.Id, ReadOnlyMemory<byte>.Empty);
+            archive.Publish(data);
+        }
+        else
+        {
+            byte[] data = project.Operation == "import" ? archive!.Read() : [];
+            await lifecycle.TransferProjectAsync(project.Operation, project.Id, data);
+        }
+        return "Stopped";
     }
 
     private static string ControlName(ResourceRecord record) => $"CCCageWSL-P1-05-Control-{record.ResourceId:N}";

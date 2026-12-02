@@ -186,7 +186,7 @@ static bool expected_descriptors(int report)
     return ok;
 }
 
-static bool expected_mounts(void)
+static bool expected_mounts(const char *project_inode, bool sharing, bool workflow)
 {
     FILE *mounts = fopen("/proc/self/mountinfo", "r");
     if (mounts == NULL) {
@@ -207,22 +207,54 @@ static bool expected_mounts(void)
             seen |= 2;
         } else if (strcmp(destination, "/dev") == 0 && strstr(line, " - tmpfs ") != NULL) {
             seen |= 4;
+        } else if (project_inode != NULL && strcmp(destination, "/project") == 0
+                   && (seen & 8) == 0 && strncmp(options, "rw,", 3) == 0
+                   && strstr(options, ",nosuid") != NULL && strstr(options, ",nodev") != NULL
+                   && strstr(line, " - ext4 ") != NULL) {
+            seen |= 8;
+        } else if (sharing && strcmp(destination, "/share") == 0 && (seen & 16) == 0
+                   && strncmp(options, "rw,", 3) == 0 && strstr(options, ",nosuid") != NULL
+                   && strstr(options, ",nodev") != NULL && strstr(options, ",noexec") != NULL
+                   && strstr(line, " - fuse.cccage-share ") != NULL) {
+            seen |= 16;
+        } else if (workflow && strcmp(destination, "/work") == 0 && (seen & 32) == 0
+                   && strncmp(options, "rw,", 3) == 0 && strstr(options, ",nosuid") != NULL
+                   && strstr(options, ",nodev") != NULL && strstr(options, ",noexec") != NULL
+                   && strstr(line, " - tmpfs ") != NULL) {
+            seen |= 32;
         } else {
             ok = false;
         }
     }
-    ok = ok && !ferror(mounts) && seen == 7;
+    unsigned int expected = 7U | (project_inode == NULL ? 0U : 8U) | (sharing ? 16U : 0U) | (workflow ? 32U : 0U);
+    ok = ok && !ferror(mounts) && seen == expected;
     fclose(mounts);
-    return ok;
+    if (ok && workflow) {
+        struct stat work;
+        ok = lstat("/work", &work) == 0 && S_ISDIR(work.st_mode) && work.st_uid == 20001
+            && work.st_gid == 20001 && (work.st_mode & 0777) == 0700;
+    }
+    if (!ok || project_inode == NULL) {
+        return ok;
+    }
+    struct stat project;
+    if (lstat("/project", &project) != 0 || !S_ISDIR(project.st_mode) || project.st_uid != 20001
+        || project.st_gid != 20001 || (project.st_mode & 0777) != 0700) {
+        return false;
+    }
+    char actual[64];
+    snprintf(actual, sizeof(actual), "%ju:%ju", (uintmax_t)project.st_dev, (uintmax_t)project.st_ino);
+    return strcmp(actual, project_inode) == 0;
 }
 
-static bool expected_sockets(bool business, bool dns)
+static bool expected_sockets(bool business, bool dns, bool directory)
 {
     const int families[] = {AF_INET, AF_INET6, AF_UNIX, AF_VSOCK, AF_NETLINK, AF_PACKET};
     const int kinds[] = {SOCK_STREAM, SOCK_DGRAM};
     for (size_t i = 0; i < sizeof(families) / sizeof(families[0]); ++i) {
         for (size_t j = 0; j < sizeof(kinds) / sizeof(kinds[0]); ++j) {
-            bool allowed = (business && i <= 1 && j == 0) || (dns && i == 0 && j == 1);
+            bool allowed = (business && i <= 1 && j == 0) || (dns && i == 0 && j == 1)
+                || (directory && i == 0 && j == 0);
             int fd = socket(families[i], kinds[j] | SOCK_CLOEXEC, 0);
             if (fd >= 0) {
                 close(fd);
@@ -272,7 +304,7 @@ static bool private_resolver(void)
 
 static bool host_channels_are_absent(void)
 {
-    const char *paths[] = {"/run", "/mnt", "/init", "/sys", "/dev/vsock", "/dev/net/tun", "/dev/dxg"};
+    const char *paths[] = {"/run", "/mnt", "/init", "/sys", "/dev/vsock", "/dev/net/tun", "/dev/dxg", "/dev/fuse"};
     struct stat info;
     for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
         if (lstat(paths[i], &info) == 0 || errno != ENOENT) {
@@ -295,7 +327,7 @@ static int refuse(const char *check)
 
 int main(int argc, char **argv)
 {
-    if (argc != 7 || !private_namespaces(argv + 1, strcmp(argv[5], "namespace") == 0)) {
+    if (argc < 7 || !private_namespaces(argv + 1, strcmp(argv[5], "namespace") == 0)) {
         return refuse("namespace");
     }
     if (!only_loopback()) {
@@ -316,9 +348,16 @@ int main(int argc, char **argv)
     if (!marked_output(argv[6]) || !expected_descriptors(-1)) {
         return refuse("handles");
     }
-    bool dns = strcmp(argv[5], "business-dns") == 0;
+    bool joint = strcmp(argv[5], "joint") == 0;
+    bool dns = joint || strcmp(argv[5], "business-dns") == 0;
     bool business = dns || strcmp(argv[5], "business") == 0;
-    if (!expected_mounts() || !host_channels_are_absent() || !expected_sockets(business, dns) || (dns && !private_resolver())) {
+    bool directory = strcmp(argv[5], "directory") == 0;
+    bool coexistence = strcmp(argv[5], "coexistence") == 0;
+    bool project = coexistence || strcmp(argv[5], "project") == 0;
+    bool workflow = strcmp(argv[5], "sharing-workflow") == 0;
+    bool sharing = joint || coexistence || workflow || strcmp(argv[5], "sharing") == 0;
+    if (argc != (project ? 8 : 7) || !expected_mounts(project ? argv[7] : NULL, sharing, workflow)
+        || !host_channels_are_absent() || !expected_sockets(business, dns, directory) || (dns && !private_resolver())) {
         return refuse("channels");
     }
 

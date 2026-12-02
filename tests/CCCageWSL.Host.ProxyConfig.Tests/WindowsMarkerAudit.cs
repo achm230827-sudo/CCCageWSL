@@ -4,8 +4,9 @@ using System.Runtime.Versioning;
 [SupportedOSPlatform("windows")]
 internal sealed class WindowsMarkerAudit : IAsyncDisposable
 {
-    private static readonly string MarkerPath = Path.GetFullPath(".artifacts/P1-14/windows-marker.exe");
-    private static readonly string MarkerName = Path.GetFileNameWithoutExtension(MarkerPath);
+    private readonly string markerPath;
+    private readonly string markerName;
+    private readonly string phase;
     private readonly object gate = new();
     private readonly HashSet<int> seen = [];
     private readonly CancellationTokenSource stop = new();
@@ -15,8 +16,11 @@ internal sealed class WindowsMarkerAudit : IAsyncDisposable
     private int samples;
     private int controlPid;
 
-    internal WindowsMarkerAudit()
+    internal WindowsMarkerAudit(string marker = ".artifacts/P1-14/windows-marker.exe", string phase = "P114")
     {
+        markerPath = Path.GetFullPath(marker);
+        markerName = Path.GetFileNameWithoutExtension(markerPath);
+        this.phase = phase;
         Sample();
         if (seen.Count != 0)
         {
@@ -28,7 +32,7 @@ internal sealed class WindowsMarkerAudit : IAsyncDisposable
 
     internal async Task RunControlAsync(CancellationToken token)
     {
-        using var process = Process.Start(new ProcessStartInfo(MarkerPath) { UseShellExecute = false, CreateNoWindow = true })
+        using var process = Process.Start(new ProcessStartInfo(markerPath) { UseShellExecute = false, CreateNoWindow = true })
             ?? throw new IOException("The fixed Windows marker did not start.");
         controlPid = process.Id;
         await process.WaitForExitAsync(token);
@@ -37,7 +41,7 @@ internal sealed class WindowsMarkerAudit : IAsyncDisposable
             throw new IOException("The fixed Windows marker did not return its control exit code.");
         }
         RequireControlOnly();
-        Console.WriteLine($"P114_WINDOWS_CONTROL pid={controlPid} exit={process.ExitCode}");
+        Console.WriteLine($"{phase}_WINDOWS_CONTROL pid={controlPid} exit={process.ExitCode}");
     }
 
     internal void RequireControlOnly()
@@ -51,7 +55,7 @@ internal sealed class WindowsMarkerAudit : IAsyncDisposable
         {
             int[] extra = seen.Where(pid => pid != controlPid).Order().ToArray();
             bool controlSeen = seen.Contains(controlPid);
-            Console.WriteLine($"P114_WINDOWS_RECORD control={controlSeen} extra={extra.Length} "
+            Console.WriteLine($"{phase}_WINDOWS_RECORD control={controlSeen} extra={extra.Length} "
                 + $"samples={samples} maxGapMs={maximumGapMs:F0}");
             if (extra.Length != 0)
             {
@@ -68,7 +72,7 @@ internal sealed class WindowsMarkerAudit : IAsyncDisposable
     {
         lock (gate)
         {
-            foreach (var process in Process.GetProcessesByName(MarkerName))
+            foreach (var process in Process.GetProcessesByName(markerName))
             {
                 using (process)
                 {

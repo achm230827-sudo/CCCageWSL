@@ -11,6 +11,11 @@ internal sealed record WslManagementProbe(Guid InstanceId, ushort ControllerPort
 internal sealed record WslHostRouteProbe(IPEndPoint V4, IPEndPoint V6);
 
 [SupportedOSPlatform("windows")]
+internal sealed record WslJointShare(WslDirectoryFixture Directory, bool DisconnectShare);
+
+internal sealed record WslJointFileChannel(Task Serve, Func<Task> Close);
+
+[SupportedOSPlatform("windows")]
 internal sealed record WslNetworkFaultProbe(EgressFault[] ExpectedFaults, Func<CancellationToken, Task>? Trigger = null,
     Func<CancellationToken, Task>? DuringVerification = null, bool HoldDns = true);
 
@@ -20,7 +25,7 @@ internal sealed record WslEgressFixture(EgressPolicy Policy, BusinessDnsFixture 
     Func<CancellationToken, Task>? ChangeConfiguration = null, Action<EgressPolicy.Permit>? ObservePermit = null,
     ushort? ProtectedWindowsPort = null, bool CheckIsolation = false, Action? BeforePermit = null,
     WslManagementProbe? Management = null, WslNetworkFaultProbe? NetworkFault = null, Action<string>? ObserveResources = null,
-    WslHostRouteProbe? HostRoute = null);
+    WslHostRouteProbe? HostRoute = null, WslJointShare? Joint = null);
 
 [SupportedOSPlatform("windows")]
 internal static class WslBusinessSession
@@ -29,7 +34,8 @@ internal static class WslBusinessSession
 
     internal static async Task RunFixtureAsync(
         Process launcher, byte[] package, Guid resource, Guid registration, Guid generation, Guid challenge,
-        MihomoGateway gateway, IPEndPoint echo, Action verifyOwnership, CancellationToken cancellation, WslEgressFixture fixture)
+        MihomoGateway gateway, IPEndPoint echo, Action verifyOwnership, CancellationToken cancellation, WslEgressFixture fixture,
+        WslJointFileChannel? fileChannel = null)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
@@ -46,7 +52,8 @@ internal static class WslBusinessSession
         bool inspectFault = fixture.NetworkFault is not null;
         bool inject = inspectFault || fixture.Inject != EgressFault.None;
         bool holdDns = inject && fixture.NetworkFault?.HoldDns != false;
-        bool online = fixture.ProtectedWindowsPort.HasValue;
+        bool joint = fixture.Joint is not null;
+        bool online = fixture.ProtectedWindowsPort.HasValue && !joint;
         bool resources = fixture.ObserveResources is not null;
         bool hostRoute = fixture.HostRoute is not null;
         int managementDenials = fixture.Management is null ? 0 : 6;
@@ -61,7 +68,9 @@ internal static class WslBusinessSession
             await toLinux.FlushAsync(token).WaitAsync(token);
             var transport = await EgressTransport.AttachAsync(resource, registration, generation, challenge, fromLinux,
                 toLinux, verifyOwnership,
-                () => Volatile.Read(ref unknown) == 0 ? !relayExited.Task.IsCompleted && !launcher.HasExited : null,
+                () => Volatile.Read(ref unknown) == 0
+                    ? !relayExited.Task.IsCompleted && !launcher.HasExited && fileChannel?.Serve.IsCompleted != true
+                    : null,
                 token).WaitAsync(token);
             if (inject || online || resources || hostRoute)
             {
@@ -122,6 +131,10 @@ internal static class WslBusinessSession
             }
             switch (fixture.Inject)
             {
+                case EgressFault.None when fixture.Joint is { DisconnectShare: true }:
+                    await fileChannel!.Close().WaitAsync(token);
+                    Console.WriteLine("P208_DISCONNECT file-reply=closed");
+                    break;
                 case EgressFault.None when inspectFault:
                     break;
                 case EgressFault.ConfigurationChanged:
@@ -192,10 +205,12 @@ internal static class WslBusinessSession
             string report = await diagnostics.WaitAsync(token);
             Console.Write(report);
             verifyOwnership();
+            int denied = joint ? 12 : (hostRoute ? 8 : inject || resources ? 0 : online || !fixture.EnableDns ? 6 : 9) + managementDenials;
+            int dns = joint ? 8 : (hostRoute ? 4 : resources ? 10 : inspectFault ? 1 : fixture.EnableDns && !inject ? online ? 6 : 8 : 0) + managementDns;
+            string fileResult = fixture.Joint?.DisconnectShare == true ? "file=closed" : "file=authorized";
             if (launcher.ExitCode != 0 || !HasLine(report, "P110_DISCONNECTED no-proxy=blocked")
                 || !HasLine(report, $"READY {generation:N}") || channel.Opened != 1
-                || channel.Denied != (hostRoute ? 8 : inject || resources ? 0 : online || !fixture.EnableDns ? 6 : 9) + managementDenials
-                || channel.DnsRequests != (hostRoute ? 4 : resources ? 10 : inspectFault ? 1 : fixture.EnableDns && !inject ? online ? 6 : 8 : 0) + managementDns
+                || channel.Denied != denied || channel.DnsRequests != dns
                 || online && (channel.ProtectedTargetsDenied != 3 + managementDenials
                     || !HasLine(report, "P113_PROTECTED_DENIED direct=3 socks-ip=3 socks-name=3 dns=3"))
                 || fixture.CheckIsolation && (!HasLine(report, "P114_WSL_CONFIG interop=off automount=off")
@@ -203,8 +218,12 @@ internal static class WslBusinessSession
                     || !HasLine(report, "P114_INTEROP phase=online workload=denied child=denied")
                     || !HasLine(report, "P114_OFFLINE workload=pass child=pass")
                     || !HasLine(report, "P114_ONLINE workload=pass child=pass udp-associate=denied"))
-                || fixture.Management is not null && (!HasLine(report, "P115_OFFLINE workload=pass child=pass direct-denials=6 file-denials=2")
+                || !joint && fixture.Management is not null && (!HasLine(report, "P115_OFFLINE workload=pass child=pass direct-denials=6 file-denials=2")
                     || !HasLine(report, "P115_ONLINE workload=pass child=pass direct-denials=6 proxy-denials=6 file-denials=2 message-denials=12"))
+                || joint && (channel.ProtectedTargetsDenied != denied || fixtureMappings != 1
+                    || !HasLine(report, "P208_OFFLINE workload=pass child=pass shared=read-write")
+                    || !HasLine(report, "P208_ONLINE workload=pass child=pass management=denied shared=live")
+                    || !HasLine(report, $"P208_FAULT workload=pass child=pass tcp=closed dns=closed {fileResult}"))
                 || hostRoute && (channel.ProtectedTargetsDenied != 4 || fixtureMappings != 1
                     || !HasLine(report, "P118_DENIED workload=pass child=pass family=ipv4,ipv6 direct=4 socks-ip=4 socks-name=4 dns=4"))
                 || fixture.EnableDns && !HasLine(report, "P111_DNS_OFFLINE no-resolver=reachable")
@@ -214,7 +233,8 @@ internal static class WslBusinessSession
                 || !holdDns && inspectFault && !HasLine(report, "P116_IDLE_DNS workload-query=absent")
                 || channel.ToPeer != (resources ? 1179648 : 131072) || channel.FromPeer != channel.ToPeer + 8)
             {
-                throw new IOException("The bound business flow or disconnection evidence was incomplete.");
+                throw new IOException($"The bound business flow or disconnection evidence was incomplete "
+                    + $"(opened={channel.Opened}, denied={channel.Denied}, dns={channel.DnsRequests}).");
             }
             Console.WriteLine($"PASS gateway opened={channel.Opened} denied={channel.Denied} "
                 + $"toPeer={channel.ToPeer} fromPeer={channel.FromPeer}");
@@ -225,6 +245,10 @@ internal static class WslBusinessSession
             if (online)
             {
                 Console.WriteLine($"PASS gateway address policy denied {channel.ProtectedTargetsDenied} live IP requests before fixture mapping");
+            }
+            if (joint)
+            {
+                Console.WriteLine($"P208_GATEWAY protected-denied={channel.ProtectedTargetsDenied} mappings={fixtureMappings}");
             }
             if (hostRoute)
             {
@@ -301,7 +325,8 @@ internal static class WslBusinessSession
             }
             if (line.StartsWith("P114_ABORT ", StringComparison.Ordinal) || line.StartsWith("P115_ABORT ", StringComparison.Ordinal)
                 || line.StartsWith("P116_ABORT ", StringComparison.Ordinal) || line.StartsWith("P116_BYPASS ", StringComparison.Ordinal)
-                || line.StartsWith("P118_ABORT ", StringComparison.Ordinal) || line.StartsWith("P118_BYPASS ", StringComparison.Ordinal))
+                || line.StartsWith("P118_ABORT ", StringComparison.Ordinal) || line.StartsWith("P118_BYPASS ", StringComparison.Ordinal)
+                || line.StartsWith("P208_SCOPE_FAILURE ", StringComparison.Ordinal) || line.StartsWith("P208_ABORT ", StringComparison.Ordinal))
             {
                 probeFailed.TrySetResult(report.ToString());
             }

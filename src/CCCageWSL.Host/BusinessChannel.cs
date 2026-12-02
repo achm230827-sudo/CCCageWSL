@@ -36,18 +36,22 @@ internal sealed class BusinessChannel
     internal long ToPeer { get; private set; }
     internal long FromPeer { get; private set; }
 
-    private enum Kind : byte { Open = 1, Data = 2, Fin = 3, Accepted = 4, Denied = 5, DnsQuery = 6, DnsReply = 7, Begin = 8 }
-    private sealed record Frame(Kind Kind, byte[] Body);
+    internal enum Kind : byte
+    {
+        Open = 1, Data = 2, Fin = 3, Accepted = 4, Denied = 5, DnsQuery = 6, DnsReply = 7, Begin = 8,
+        DirectoryRequest = 9, DirectoryReply = 10
+    }
+    internal sealed record Frame(Kind Kind, byte[] Body);
 
     internal static async Task VerifyGreetingAsync(
-        Stream input, Guid resource, Guid generation, Guid challenge, CancellationToken cancellation)
+        Stream input, Guid resource, Guid generation, Guid challenge, CancellationToken cancellation, string service = "P110")
     {
-        byte[] expected = Encoding.ASCII.GetBytes($"P110 {resource:D} {generation:N} {challenge:N}\n");
+        byte[] expected = Encoding.ASCII.GetBytes($"{service} {resource:D} {generation:N} {challenge:N}\n");
         var actual = new byte[expected.Length];
         await input.ReadExactlyAsync(actual, cancellation);
         if (!actual.AsSpan().SequenceEqual(expected))
         {
-            throw new SecurityException("The business pipe greeting does not belong to this product launch.");
+            throw new SecurityException("The private pipe greeting does not belong to this product launch.");
         }
     }
 
@@ -300,7 +304,7 @@ internal sealed class BusinessChannel
         throw new InvalidDataException("A business request requires a valid TCP target.");
     }
 
-    private static async Task<Frame?> ReadFrameAsync(Stream input, CancellationToken cancellation)
+    internal static async Task<Frame?> ReadFrameAsync(Stream input, CancellationToken cancellation)
     {
         var header = new byte[3];
         if (await input.ReadAsync(header.AsMemory(0, 1), cancellation) == 0)
@@ -311,7 +315,7 @@ internal sealed class BusinessChannel
         int length = BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(1));
         if (length > BlockSize)
         {
-            throw new InvalidDataException("A business frame exceeded the maximum size.");
+            throw new InvalidDataException("A private channel frame exceeded the maximum size.");
         }
         var body = new byte[length];
         await input.ReadExactlyAsync(body, cancellation);
@@ -352,7 +356,7 @@ internal sealed class BusinessChannel
         return await frames.WaitToReadAsync(cancellation) && frames.TryRead(out var frame) ? frame : null;
     }
 
-    private static async Task WriteFrameAsync(Stream output, Kind kind, ReadOnlyMemory<byte> body, CancellationToken cancellation)
+    internal static async Task WriteFrameAsync(Stream output, Kind kind, ReadOnlyMemory<byte> body, CancellationToken cancellation)
     {
         var frame = new byte[3 + body.Length];
         frame[0] = (byte)kind;

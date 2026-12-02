@@ -67,6 +67,41 @@ if (OperatingSystem.IsWindows() && args is ["wsl-host-route", var hostRouteExecu
     return await WslHostRouteTests.RunAsync(hostRouteExecutable, hostRouteRoot);
 }
 
+if (OperatingSystem.IsWindows() && args is ["wsl-directory-authorization", var directoryRun])
+{
+    return await WslDirectoryAuthorizationTests.RunAsync(directoryRun);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-shared-directory", var sharingRun])
+{
+    return await WslSharedDirectoryTests.RunAsync(sharingRun);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-shared-path-boundary", var boundaryRun, var powerShell])
+{
+    return await WslSharedPathBoundaryTests.RunAsync(boundaryRun, powerShell);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-project-workflow", var workflowRun])
+{
+    return await WslProjectWorkflowTests.RunAsync(workflowRun);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-share-recovery", var recoveryRun])
+{
+    return await WslSharedRecoveryTests.RunAsync(recoveryRun);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-coexistence", var coexistenceRun, var productName, var controlName])
+{
+    return await WslCoexistenceTests.RunAsync(coexistenceRun, productName, controlName);
+}
+
+if (OperatingSystem.IsWindows() && args is ["wsl-joint-isolation", var jointExe, var jointRun, var jointProduct, var jointControl])
+{
+    return await WslJointIsolationTests.RunAsync(jointExe, jointRun, jointProduct, jointControl);
+}
+
 if (OperatingSystem.IsWindows() && args is ["bootstrap-network"])
 {
     return await BootstrapNetworkTests.RunAsync();

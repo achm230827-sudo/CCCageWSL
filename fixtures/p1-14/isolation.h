@@ -6,16 +6,6 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 
-static void require_denial(int result, int expected, const char *hit)
-{
-    if (result >= 0) {
-        stop_at(hit);
-    }
-    if (errno != expected) {
-        stop_at("p114-err-denial");
-    }
-}
-
 static void require_socket_denial(int family, int type, int protocol)
 {
     int fd = socket(family, type | SOCK_CLOEXEC, protocol);

@@ -9,7 +9,7 @@ isolation_checks=0
 fault_checks=0
 case "$dns_mode" in
     isolation|management) isolation_checks=1; relay_mode=permit ;;
-    dns-fault|dns-idle) fault_checks=1; relay_mode=permit ;;
+    dns-fault|dns-idle|joint) fault_checks=1; relay_mode=permit ;;
     online|resources|host-route) relay_mode=permit ;;
 esac
 nsenter -t "$parent" -n "$run/relay" "$private_net" "$resource" "$generation" "$challenge" "$relay_mode" <&4 4<&- >&3 3>&- &
@@ -63,14 +63,34 @@ if [ "$isolation_checks" = 1 ]; then
     [ "$uts" = "$(readlink "/proc/$child/ns/uts")" ]
     printf 'P114_UTS workload-and-child=%s\n' "$uts"
 fi
+if [ -n "$joint" ]; then
+    awk '$5 == "/share" { print "P208_MOUNT " $0 }' "/proc/$parent/mountinfo"
+fi
 : > "$run/rootfs/channel.start"
 if [ "$isolation_checks" = 1 ]; then
     audit_interop offline
 fi
 
+check_joint_probes() {
+    [ -n "$joint" ] || return 0
+    workload_phase=$(cat "/proc/$parent/comm")
+    child_phase=$(cat "/proc/$child/comm")
+    case "$workload_phase:$child_phase" in
+        *p208-scope-*|*p115-hit-*)
+            printf 'P208_SCOPE_FAILURE workload=%s child=%s\n' "$workload_phase" "$child_phase" >&2
+            return 1
+            ;;
+        *p208-err-*|*p208-close-*|*p115-err-*|*p114-err-*)
+            printf 'P208_ABORT workload=%s child=%s\n' "$workload_phase" "$child_phase" >&2
+            return 1
+            ;;
+    esac
+}
+
 wait_for_probe() {
     process=${2:-$child}
     for attempt in $(seq 1 200); do
+        check_joint_probes || return 1
         if [ "$dns_mode" = host-route ]; then
             workload_phase=$(cat "/proc/$parent/comm")
             child_phase=$(cat "/proc/$child/comm")
@@ -100,9 +120,7 @@ wait_for_probe() {
             esac
         fi
         phase=$(cat "/proc/$process/comm")
-        if [ "$phase" = "$1" ]; then
-            return 0
-        fi
+        case "$phase" in $1) return 0 ;; esac
         case "$phase" in
             p110-fail-*|p116-err-*|p117-err-*)
                 printf 'Business probe failed at %s\n' "$phase" >&2
@@ -136,6 +154,9 @@ if [ "$relay_mode" = permit ]; then
     if [ "$dns_mode" = management ]; then
         printf 'P115_OFFLINE workload=pass child=pass direct-denials=6 file-denials=2\n'
     fi
+    if [ -n "$joint" ]; then
+        printf 'P208_OFFLINE workload=pass child=pass shared=read-write\n'
+    fi
     printf 'P112_DEFAULT_DENIED\n'
 fi
 if [ "$dns_mode" = resources ]; then
@@ -163,6 +184,9 @@ if [ "$dns_mode" = host-route ]; then
     : > "$run/rootfs/p118-run"
 fi
 wait_for_probe p110-flow-ok
+if [ -n "$joint" ]; then
+    printf 'P208_ONLINE workload=pass child=pass management=denied shared=live\n'
+fi
 if [ "$isolation_checks" = 1 ]; then
     wait_for_probe p114-parent-ok "$parent"
     [ "$(isolation_policy)" = "$policy_before" ]
@@ -175,6 +199,7 @@ fi
 printf 'P110_FLOW_VERIFIED\n'
 if [ "$fault_checks" = 1 ]; then
     while kill -0 "$relay" 2>/dev/null; do
+        check_joint_probes
         phase=$(cat "/proc/$child/comm")
         case "$phase" in
             p116-flow-live)
@@ -191,20 +216,35 @@ if [ "$fault_checks" = 1 ]; then
         sleep .1
     done
     : > "$run/rootfs/p116-revoked"
-    wait_for_probe p116-parent-end "$parent"
+    if [ -n "$joint" ]; then
+        wait_for_probe 'p208-p-end-*' "$parent"
+    else
+        wait_for_probe p116-parent-end "$parent"
+    fi
 fi
 wait "$relay"
-wait_for_probe p110-done
+if [ -n "$joint" ]; then
+    wait_for_probe 'p208-c-end-*'
+    workload_result=$(cat "/proc/$parent/comm")
+    child_result=$(cat "/proc/$child/comm")
+    printf 'P208_FILE_CLOSE workload=%s child=%s\n' "${workload_result##*-}" "${child_result##*-}"
+else
+    wait_for_probe p110-done
+fi
 observe "$parent" workload
 observe "$child" child
 if [ "$fault_checks" = 1 ]; then
     printf 'P116_DENIED workload=pass child=pass\n'
 fi
+case "$joint" in
+    dns) printf 'P208_FAULT workload=pass child=pass tcp=closed dns=closed file=authorized\n' ;;
+    file) printf 'P208_FAULT workload=pass child=pass tcp=closed dns=closed file=closed\n' ;;
+esac
 printf 'P110_DISCONNECTED no-proxy=blocked\n'
 if [ "$dns_mode" != tcp ]; then
     printf 'P111_DNS_OFFLINE no-resolver=reachable\n'
 fi
-if [ "$dns_mode" = permit ] || [ "$dns_mode" = dns-fault ]; then
+if [ "$dns_mode" = permit ] || [ "$dns_mode" = dns-fault ] || [ -n "$joint" ]; then
     printf 'P112_INFLIGHT_DISCARDED\n'
 fi
 if [ "$dns_mode" = dns-idle ]; then

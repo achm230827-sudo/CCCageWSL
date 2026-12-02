@@ -47,36 +47,71 @@ retire_cgroup() {
 if [ "$mode" = stop ]; then
     [ "$(cat "$run/owner")" = "$owner" ]
     retire_cgroup
+    if [ -f "$run/project-active" ]; then sync -f "$run"; fi
     printf 'OWNED %s\n' "$generation"
     exit 0
 fi
 
+workflow=0
+coexistence=
+joint=
 case "$mode" in
-    normal|namespace|identity|handles|channels|business) ;;
+    normal|namespace|identity|handles|channels|business|directory|sharing|project|project-probe|project-create|project-import|project-export) ;;
     *) exit 2 ;;
 esac
+if [ "$mode" = sharing ]; then
+    mount --make-rprivate /
+    [ "$(awk '$5 == "/" && / shared:/ { print $5 }' /proc/self/mountinfo)" = "" ]
+fi
 mkdir -p "$base"
 [ ! -L "$base" ]
 [ "$(stat -c '%u:%g:%a' "$base")" = '0:0:700' ]
 [ "$(stat -c '%d' "$base")" = "$(stat -c '%d' /)" ]
 mkdir "$run"
 printf '%s\n' "$owner" > "$run/owner"
-if [ "$mode" = business ]; then
+case "$mode" in
+    project-create|project-import|project-export) transfer_project "$4"; exit 0 ;;
+    project|project-probe)
+        select_project "$7"
+        check_project_tree
+        project_inode=$(stat -c '%d:%i' "$project_tree")
+        : > "$run/project-active"
+        printf 'PROJECT_MOUNT %s ext4 inode=%s\n' "$project_id" "${project_inode#*:}"
+        ;;
+esac
+if [ "$mode" = business ] || [ "$mode" = directory ] || [ "$mode" = sharing ]; then
     [ ! -t 0 ] && [ ! -t 1 ]
     exec 3>&1 1>&2
     relay_digest=$7
     bundle_size=$8
     challenge=$9
-    protected_port=${10}
-    control_port=${11}
-    dns_mode=${12}
-    case "$dns_mode" in tcp|dns|permit|online|isolation|management|dns-fault|dns-idle|resources|host-route) ;; *) exit 2 ;; esac
-    for number in "$bundle_size" "$protected_port" "$control_port"; do
-        case "$number" in ""|*[!0-9]*) exit 2 ;; esac
-    done
+    case "$bundle_size" in ""|*[!0-9]*) exit 2 ;; esac
     [ "$bundle_size" -gt 0 ] && [ "$bundle_size" -le 33554432 ]
-    [ "$protected_port" -gt 0 ] && [ "$protected_port" -le 65535 ]
-    [ "$control_port" -gt 0 ] && [ "$control_port" -le 65535 ]
+    if [ "$mode" = business ]; then
+        protected_port=${10}
+        control_port=${11}
+        dns_mode=${12}
+        case "$dns_mode" in tcp|dns|permit|online|isolation|management|dns-fault|dns-idle|resources|host-route|joint) ;; *) exit 2 ;; esac
+        if [ "$dns_mode" = joint ]; then
+            [ "$#" -eq 14 ]
+            joint=${14}
+            case "$joint" in dns|file) ;; *) exit 2 ;; esac
+        fi
+        for number in "$protected_port" "$control_port"; do
+            case "$number" in ""|*[!0-9]*) exit 2 ;; esac
+            [ "$number" -gt 0 ] && [ "$number" -le 65535 ]
+        done
+    else
+        if [ "$mode" = sharing ] && [ "$#" -eq 11 ] && [ "${11}" = workflow ]; then
+            workflow=1
+        elif [ "$mode" = sharing ] && [ "$#" -eq 13 ] && [ "${11}" = coexistence ]; then
+            coexistence=${13}
+            case "$coexistence" in save|revoke|fault|restore) ;; *) exit 2 ;; esac
+        else
+            [ "$#" -eq 10 ]
+        fi
+        directory_digest=${10}
+    fi
     case "$challenge" in ""|*[!0-9a-f]*) exit 2 ;; esac
     [ "${#challenge}" -eq 32 ]
     head -c "$bundle_size" > "$run/package.tar"
@@ -95,11 +130,41 @@ chmod 0755 rootfs rootfs/dev rootfs/proc
 mv gate workload rootfs/
 chmod 0555 rootfs/gate rootfs/workload
 gate_mode=$mode
+if [ "$mode" = project ] || [ "$mode" = project-probe ]; then
+    mkdir -m 0755 rootfs/project
+    gate_mode=project
+fi
+if [ "$mode" = directory ]; then
+    printf '%s  relay\n%s  directory-inputs\n' "$relay_digest" "$directory_digest" | sha256sum -c -
+    mv directory-inputs rootfs/
+    chmod 0444 rootfs/directory-inputs
+fi
+if [ "$mode" = sharing ]; then
+    printf '%s  sharefs\n%s  directory-inputs\n' "$relay_digest" "$directory_digest" | sha256sum -c -
+    mkdir -m 0755 rootfs/share
+    share_source="$run/windows"
+    mkdir "$share_source"
+    if [ "$workflow" = 1 ]; then
+        prepare_workflow
+        gate_mode=sharing-workflow
+    fi
+    if [ -n "$coexistence" ]; then
+        select_project "${12}"
+        check_project_tree
+        project_inode=$(stat -c '%d:%i' "$project_tree")
+        mkdir -m 0755 rootfs/project
+        printf '%s\n' "$coexistence" > rootfs/coexistence.phase
+        chmod 0444 rootfs/coexistence.phase
+        printf '%s\n' "$coexistence" > "$run/p207-transient"
+        gate_mode=coexistence
+        printf 'P207_PROJECT stage=%s ext4 inode=%s\n' "$coexistence" "${project_inode#*:}"
+    fi
+fi
 if [ "$mode" = business ]; then
     printf '%s  relay\n' "$relay_digest" | sha256sum -c - >/dev/null
     printf '%s %s\n' "$protected_port" "$control_port" > rootfs/probe-port
     chmod 0444 rootfs/probe-port
-    if [ "$dns_mode" = online ] || [ "$dns_mode" = isolation ] || [ "$dns_mode" = management ]; then
+    if [ "$dns_mode" = online ] || [ "$dns_mode" = isolation ] || [ "$dns_mode" = management ] || [ -n "$joint" ]; then
         lan_port=${13}
         case "$lan_port" in ""|*[!0-9]*) exit 2 ;; esac
         [ "$lan_port" -gt 1024 ] && [ "$lan_port" -le 65535 ]
@@ -111,6 +176,8 @@ if [ "$mode" = business ]; then
         mv windows-marker.exe isolation-endpoints rootfs/
         chmod 0555 rootfs/windows-marker.exe
         chmod 0444 rootfs/isolation-endpoints
+    fi
+    if [ "$dns_mode" = isolation ] || [ "$dns_mode" = management ] || [ -n "$joint" ]; then
         awk '
             /^\[/ { section=$0 }
             section == "[interop]" && /^enabled=false$/ { disabled++ }
@@ -121,7 +188,7 @@ if [ "$mode" = business ]; then
         ' /etc/wsl.conf
         printf 'P114_WSL_CONFIG interop=off automount=off\n'
     fi
-    if [ "$dns_mode" = management ]; then
+    if [ "$dns_mode" = management ] || [ -n "$joint" ]; then
         sha256sum -c management.sha256
         mv management-inputs rootfs/
         chmod 0444 rootfs/management-inputs
@@ -155,6 +222,15 @@ if [ "$mode" = business ]; then
         chmod 0444 rootfs/etc/resolv.conf
         gate_mode=business-dns
     fi
+    if [ -n "$joint" ]; then
+        mount --make-rprivate /
+        [ "$(awk '$5 == "/" && / shared:/ { print $5 }' /proc/self/mountinfo)" = "" ]
+        mkdir -m 0755 rootfs/share
+        share_source="$run/windows"
+        mkdir "$share_source"
+        if [ "$joint" = file ]; then : > rootfs/p208-file-fault; fi
+        gate_mode=joint
+    fi
 fi
 offline=0
 if [ -f offline.config ]; then
@@ -167,7 +243,9 @@ fi
 chmod 0200 gate.log
 logid=$(stat -c '%d:%i' gate.log)
 sed -e "s/@NET@/$net/" -e "s/@MNT@/$mnt/" -e "s/@PID@/$pidns/" -e "s/@IPC@/$ipc/" \
-    -e "s/@CHECK@/$gate_mode/" -e "s/@LOG@/$logid/" config.template > config.json
+    -e "s/@CHECK@/$gate_mode/" -e "s/@LOG@/$logid/" \
+    -e "s|@PROJECT_SOURCE@|${project_tree:-}|" -e "s/@PROJECT_INODE@/${project_inode:-}/" \
+    -e "s|@SHARE_SOURCE@|${share_source:-}|" config.template > config.json
 
 input=/dev/null
 if [ "$mode" = handles ]; then
@@ -181,7 +259,33 @@ fi
 controllers=$(cat /sys/fs/cgroup/cgroup.subtree_control)
 mkdir "$group"
 keep=0
-trap 'result=$?; [ "$keep" = 1 ] || retire_cgroup || result=1; exit "$result"' EXIT
+share_pid=
+retire_share() {
+    if [ -f "$run/share-ready" ]; then umount "$share_source" || return 1; fi
+    if [ -n "$share_pid" ]; then wait "$share_pid" 2>/dev/null || :; fi
+}
+trap 'result=$?; [ "$keep" = 1 ] || retire_cgroup || result=1; retire_share || result=1; exit "$result"' EXIT
+if [ -n "$coexistence" ]; then trap finish_coexistence EXIT; fi
+if [ "$mode" = sharing ]; then
+    exec 4<&0
+    "$run/sharefs" "$share_source" "$run/share-ready" "$resource" "$generation" "$challenge" "$run/directory-inputs" <&4 4<&- >&3 3>&- &
+    share_pid=$!
+    exec 3>&- 4<&- </dev/null
+    for attempt in $(seq 1 80); do
+        [ ! -f "$run/share-ready" ] || break
+        kill -0 "$share_pid" 2>/dev/null || exit 1
+        sleep .1
+    done
+    [ -f "$run/share-ready" ]
+fi
+if [ -n "$joint" ]; then
+    printf '%s\n' "$$" > "$run/joint-owner"
+    for attempt in $(seq 1 100); do
+        [ ! -f "$run/share-ready" ] || break
+        sleep .1
+    done
+    [ -f "$run/share-ready" ]
+fi
 if ! scoped_runc run --bundle "$run" --detach --pid-file "$run/pid" "$generation" < "$input" > gate.log 2>&1; then
     cat gate.log
     if [ -f runc.log ]; then tail -n 10 runc.log; fi
@@ -222,6 +326,22 @@ for attempt in $(seq 1 80); do
                     *) sleep .1; continue ;;
                 esac
             fi
+            if [ "$mode" = project-probe ]; then
+                parent_probe=$(cat "/proc/$parent/comm")
+                child_probe=$(cat "/proc/$1/comm")
+                case "$parent_probe $child_probe" in
+                    'p201-written p201-written'|'p201-retained p201-retained'|'p206-written p206-written'|'p206-retained p206-retained') ;;
+                    *p201-boundary*)
+                        printf 'PROJECT_BOUNDARY_FAILED %s %s\n' "$parent_probe" "$child_probe" >&2
+                        exit 1
+                        ;;
+                    *p201-bad-seed*|*p201-io-error*)
+                        printf 'PROJECT_PROBE_FAILED %s %s\n' "$parent_probe" "$child_probe" >&2
+                        exit 1
+                        ;;
+                    *) sleep .1; continue ;;
+                esac
+            fi
             child=$1
             break
         fi
@@ -234,7 +354,7 @@ if [ -z "$child" ]; then
     printf 'The expected workload and child did not stay running\n' >&2
     exit 1
 fi
-[ "$mode" = normal ] || [ "$mode" = business ]
+case "$mode" in normal|business|directory|sharing|project|project-probe) ;; *) exit 1 ;; esac
 grep -Fx 'VERIFIED namespaces identity handles channels' gate.log
 
 observe() {
@@ -265,7 +385,7 @@ observe() {
         [ "$(readlink "/proc/$task/fd/$fd")" = /dev/null ]
     done
     printf 'fds=0,1,2:null\n'
-    if [ "$offline" = 1 ] || [ "$mode" = business ]; then
+    if [ "$offline" = 1 ] || [ "$mode" = business ] || [ "$mode" = directory ] || [ "$mode" = sharing ] || [ "$gate_mode" = project ]; then
         userns=$(readlink "/proc/$task/ns/user")
         [ "$userns" = "$(readlink /proc/self/ns/user)" ]
         printf 'IDMAP %s %s' "$label" "$userns"
@@ -280,12 +400,39 @@ observe() {
 printf 'OUTSIDE %s %s %s %s\n' "$net" "$mnt" "$pidns" "$ipc"
 observe "$parent" workload
 observe "$child" child
+if [ "$workflow" = 1 ]; then
+    awk '$5 == "/work" { print "P205_WORK_MOUNT " $0 }' "/proc/$parent/mountinfo"
+fi
 if [ "$offline" = 1 ]; then
     printf 'OFFLINE_PROBE workload=8:EPERM child=8:EPERM\n'
+fi
+if [ "$mode" = project-probe ]; then
+    printf 'PROJECT_BOUNDARY workload=closed child=closed\n'
+    for role in workload child; do
+        if [ "$role" = workload ]; then state=$parent_probe; else state=$child_probe; fi
+        saved="$project_tree/.p201-$role"
+        [ "$(stat -c '%u:%g:%a:%h' "$saved")" = '20001:20001:600:1' ]
+        sha=$(sha256sum "$saved")
+        printf 'PROJECT_FILE %s %s inode=%s sha256=%s\n' "$role" "${state#*-}" "$(stat -c '%i' "$saved")" "${sha%% *}"
+        case "$state" in
+            p206-*)
+                config="$project_tree/.p206-$role.json"
+                [ -f "$config" ] && [ ! -L "$config" ]
+                [ "$(stat -c '%u:%g:%a:%h' "$config")" = '20001:20001:600:1' ]
+                sha=$(sha256sum "$config")
+                printf 'PROJECT_CONFIG %s %s inode=%s sha256=%s\n' "$role" "${state#*-}" "$(stat -c '%i' "$config")" "${sha%% *}"
+                ;;
+        esac
+    done
 fi
 if [ "$mode" = business ]; then
     printf 'READY %s\n' "$generation"
     . "$run/business.sh"
+    exit 0
+fi
+if [ "$mode" = directory ] || [ "$mode" = sharing ]; then
+    printf 'READY %s\n' "$generation"
+    . "$run/directory.sh"
     exit 0
 fi
 keep=1

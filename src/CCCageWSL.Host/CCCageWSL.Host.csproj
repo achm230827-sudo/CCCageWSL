@@ -19,5 +19,15 @@
     <EmbeddedResource Include="../../fixtures/p1-10/business.sh" LogicalName="P110.business.sh" />
     <EmbeddedResource Include="../../fixtures/p1-13/protected.sh" LogicalName="P113.protected.sh" />
     <EmbeddedResource Include="../../fixtures/p1-17/resource.sh" LogicalName="P117.resource.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-01/storage.sh" LogicalName="P201.storage.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-02/serve.sh" LogicalName="P202.serve.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-03/serve.sh" LogicalName="P203.serve.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-05/tools.json" LogicalName="P205.tools.json" />
+    <EmbeddedResource Include="../../fixtures/p2-05/setup.sh" LogicalName="P205.setup.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-05/attest.sh" LogicalName="P205.attest.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-05/workflow.sh" LogicalName="P205.workflow.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-07/cleanup.sh" LogicalName="P207.cleanup.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-07/serve.sh" LogicalName="P207.serve.sh" />
+    <EmbeddedResource Include="../../fixtures/p2-08/attach.sh" LogicalName="P208.attach.sh" />
   </ItemGroup>
 </Project>

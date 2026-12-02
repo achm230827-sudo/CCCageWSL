@@ -38,11 +38,21 @@ if (OperatingSystem.IsWindows() && args is ["test-wsl", "start-offline", "namesp
     return await WslTestDistribution.RunAsync("start-offline", "namespace");
 }
 
+if (OperatingSystem.IsWindows() && args is ["test-wsl", "project", ("create" or "start" or "probe") and var projectAction, var projectId])
+{
+    return await WslTestDistribution.RunProjectAsync(projectAction, projectId);
+}
+
+if (OperatingSystem.IsWindows() && args is ["test-wsl", "project", ("import" or "export") and var transfer, var selection, var archive])
+{
+    return await WslTestDistribution.RunProjectAsync(transfer, selection, archive);
+}
+
 if (OperatingSystem.IsWindows()
     && args is ["test-control-wsl", ("provision" or "verify" or "start" or "start-online" or "sample" or "stop") and var control])
 {
     return await WslTestDistribution.RunControlAsync(control);
 }
 
-Console.Error.WriteLine("Run CCCageWSL.Host [status|serve-management|import-proxy-nodes (file <path>|subscription)|test-wsl (prepare|provision|verify|start|start-offline|stop)|test-control-wsl (provision|verify|start|start-online|sample|stop)].");
+Console.Error.WriteLine("Run CCCageWSL.Host [status|serve-management|import-proxy-nodes (file <path>|subscription)|test-wsl (prepare|provision|verify|start|start-offline|stop|project (create|start|probe) <id>|project (import|export) <id> <archive.tar>)|test-control-wsl (provision|verify|start|start-online|sample|stop)].");
 return 2;

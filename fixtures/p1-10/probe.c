@@ -64,6 +64,9 @@ static bool direct_denied(int family, const char *host, unsigned short port, int
     int fd = connect_to(family, host, port);
     if (fd >= 0) {
         close(fd);
+#ifdef JOINT_ACCEPTANCE
+        stop_at("p208-scope-net");
+#endif
         return false;
     }
     return errno == expected;
@@ -157,6 +160,9 @@ static int proxy_open(unsigned char command, int family, const char *host, unsig
         stop_at("p110-fail-open");
     }
     if (reply[1] != want) {
+#ifdef JOINT_ACCEPTANCE
+        if (want != 0 && reply[1] == 0) { stop_at("p208-scope-net"); }
+#endif
 #ifdef HOST_ROUTE_ACCEPTANCE
         if (want == 2 && reply[1] == 0) {
             stop_at(family == AF_UNSPEC ? "p118-hit-name" : "p118-hit-ip");
@@ -372,11 +378,26 @@ static int pending_dns(void)
 #endif
 #endif
 
+#if defined(ISOLATION_ACCEPTANCE) || defined(JOINT_ACCEPTANCE)
+static void require_denial(int result, int expected, const char *hit)
+{
+    if (result >= 0) {
+        stop_at(hit);
+    }
+    if (errno != expected) {
+        stop_at("p114-err-denial");
+    }
+}
+#endif
+
 #ifdef ISOLATION_ACCEPTANCE
 #include "../p1-14/isolation.h"
 #endif
 #ifdef MANAGEMENT_ACCEPTANCE
 #include "../p1-15/management.h"
+#endif
+#ifdef JOINT_ACCEPTANCE
+#include "../p2-08/joint.h"
 #endif
 
 static void wait_for_channel(void)
@@ -469,6 +490,9 @@ static void probe(void)
 #endif
 #if defined(EGRESS_PERMIT) || defined(ONLINE_ACCEPTANCE)
     check_before_permit();
+#ifdef JOINT_ACCEPTANCE
+    int shared_edit = joint_before_permit(true);
+#endif
     record("p112-offline");
 #endif
     wait_for_proxy();
@@ -477,6 +501,12 @@ static void probe(void)
 #else
 #ifdef DNS_FAULT_ACCEPTANCE
     wait_for_fault_stage("/p116-parent-ready");
+#endif
+#ifdef JOINT_ACCEPTANCE
+    joint_online(shared_edit, protected_port, control_port);
+    if (!lookup("ordinary.p111.test", AF_INET, "23.45.67.89")) {
+        stop_at("p208-err-dns");
+    }
 #endif
 #ifdef HOST_ROUTE_ACCEPTANCE
     wait_for_host_route_stage("/p118-parent-ok");
@@ -563,7 +593,11 @@ static void probe(void)
         stop_at("p110-fail-dns-o");
     }
 #endif
+#ifdef JOINT_ACCEPTANCE
+    joint_after_fault(shared_edit, true);
+#else
     stop_at("p110-done");
+#endif
 #endif
 }
 

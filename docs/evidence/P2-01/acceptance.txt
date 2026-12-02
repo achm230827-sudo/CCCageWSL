@@ -1,0 +1,151 @@
+DISK ext4.vhdx volume=[redacted] file=[redacted]
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+WSLg 版本: 1.0.79
+MSRDC 版本: 1.2.7391
+Direct3D 版本: 1.611.1-81528511
+DXCore 版本: 10.0.26100.1-240331-1435.ge-release
+Windows 版本: 10.0.19045.6456
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-5c8f4a15e695476a8323d5738169104b          Stopped         2
+  CCCageWSL-P1-05-Control-02f4d00c29094132aee25a54323c3050    Stopped         2
+FIXTURE .runtime/P2-01/4fdd80cbf78d
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+PRODUCT_HITS 0
+CONTROL baseline tick=3 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+PROJECT project-import p201-4fdd80cbf78d-main ext4 inode=4808
+PROJECT project-import p201-4fdd80cbf78d-neighbor ext4 inode=4816
+CONTROL import tick=20 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+REFUSED import exit=2 archive.tar
+REFUSED export exit=1 explicit project ID
+REFUSED import exit=1 already exists
+REFUSED export exit=1 already exists
+REFUSED import exit=1 leaves the project
+REFUSED import exit=1 ordinary files and directories
+REFUSED import exit=1 crosses a reparse point
+REFUSED export exit=1 crosses a reparse point
+REFUSED export exit=1 selected project is absent
+PROJECT_MOUNT p201-4fdd80cbf78d-main ext4 inode=4808
+runc version 1.5.3
+commit: v1.5.3-0-g46365c629
+spec: 1.3.0
+go: go1.26.11
+libseccomp: 2.6.1
+libpathrs: 0.2.6
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532228] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	66	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 66 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	73	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 73 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+PROJECT_BOUNDARY workload=closed child=closed
+PROJECT_FILE workload written inode=4844 sha256=dc5e2e6bc1c69dc1b1da5afebcf4c2260222d3ca1c867212309e86ab3d65ba0f
+PROJECT_FILE child written inode=4843 sha256=f13ba5394553ff84d164d46fadb510c972ff06141efb1e57f2a12c219c4cd125
+READY 94536ff64faa468d9d0c925f5c47fca0
+REFUSED export exit=1 already running
+CONTROL written-running tick=41 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+CONTROL written-stopped tick=47 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+PROJECT_MOUNT p201-4fdd80cbf78d-main ext4 inode=4808
+runc version 1.5.3
+commit: v1.5.3-0-g46365c629
+spec: 1.3.0
+go: go1.26.11
+libseccomp: 2.6.1
+libpathrs: 0.2.6
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532228] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	65	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 65 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+Groups:
+NSpid:	73	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 73 net:[4026532236] mnt:[4026532232] pid:[4026532235] ipc:[4026532234] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+PROJECT_BOUNDARY workload=closed child=closed
+PROJECT_FILE workload retained inode=4844 sha256=dc5e2e6bc1c69dc1b1da5afebcf4c2260222d3ca1c867212309e86ab3d65ba0f
+PROJECT_FILE child retained inode=4843 sha256=f13ba5394553ff84d164d46fadb510c972ff06141efb1e57f2a12c219c4cd125
+READY d2c319c74b4e49da9cfa57c092c70113
+CONTROL retained-running tick=54 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+CONTROL retained-stopped tick=59 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+ARCHIVES selected=7D4CD816B99316BBED7740DDC6836EEFEF34E63B9D3C5B8C931553AD269952CC neighbor-before-after=76368F22385C625C7AAF558F11E0CE028C6DF702B8A356AAFDBACE2E0431C1F1
+SOURCES selected-unchanged=ADC973FCC75202B6DC7A6D25F2473116BC5602E30601228E6BAA2C15392A3735 neighbor-unchanged=C3FF05B6F779CF9716F557F2DE481EE4EE9274D11B3C5290FB4366CB41A5B051
+CONTROL export tick=70 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+PROJECT project-create p201-4fdd80cbf78d-empty ext4 inode=4865
+PASS explicit empty project and empty tar
+  NAME                                                        STATE           VERSION
+* Debian                                                      Stopped         2
+  CCCageWSL-P1-Test-5c8f4a15e695476a8323d5738169104b          Stopped         2
+  CCCageWSL-P1-05-Control-02f4d00c29094132aee25a54323c3050    Stopped         2
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS project storage persistence and explicit archive targets
+
+REGRESSION
+PASS host checks=35
+PASS test-wsl stop unregistered-target denied (exit 2)
+PASS test-wsl start namespace denied (exit 1)
+PASS test-wsl start identity denied (exit 1)
+PASS test-wsl start handles denied (exit 1)
+PASS test-wsl start channels denied (exit 1)
+PASS test-wsl start denied (exit 1)
+PASS test-wsl stop denied (exit 1)
+PASS wrong generation left the verified workload running
+PASS guarded start, targeted stop and repeat
+PASS isolation preparation refused before workload (exit 1)
+PASS host registry=9588E68737DB9E169B2ABC13F8418242F02A2ECCB931C8A0CF7044A4D4CCF7AB wslconfig=absent other-registrations=1
+PASS offline business, DNS and scoped lifecycle
+PASS independent bootstrap lookup returns its separate synthetic address
+PASS the protected Windows endpoint is observable
+PASS foreign resource, stale generation, wrong nonce and raw non-business frames rejected
+PASS gateway opened=1 denied=9 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+PASS A only, the protected requests did not reach the canary, and A's held socket closed
+PASS gateway opened=1 denied=9 toPeer=131072 fromPeer=131080
+PASS business DNS replies=8
+PASS freshly bound B only, B held socket closed, direct-control=1 peer-A=1 peer-B=1 other=0
+PASS DoH peer-A=15 peer-B=15 (one verification each) other=0 alternate=1 bootstrap=1
+PASS project WSL fixtures stopped and WSL listing matches the baseline

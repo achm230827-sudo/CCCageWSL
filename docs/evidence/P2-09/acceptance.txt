@@ -1,0 +1,224 @@
+# P2-09 G2 evidence review and supplemental checks
+# 2026-12-02 Asia/Shanghai
+# Supplemental runs on 2026-12-01 Asia/Shanghai used the registered project and control WSL fixtures.
+# Registration identifiers, source addresses, temporary ports and local paths are omitted.
+
+## Prior evidence
+G1 native-route original log sha256=4BB9B02505A7C355E15742AB8FCB8F4A47BAAA84BF8912C86E33C972295D1CF3
+G1 host snapshots matched sha256=076DB692C3D6D3139FF0CB02E801A392E22DFC2D97F16C6F75DFAF695871377E
+P2-01 archived acceptance sha256=85E875192C403A685B29EEB53B3F9FAD18B83AF945C7F1E6D97032EAED5A9EC5
+P2-02 archived acceptance sha256=E718FCBCCBB921D6E15D540EB4692174BC2430BC0DE51614DE894E8DC79AA0B1
+P2-03 archived acceptance sha256=55B970AD19FEF023A3FC6B7A5A9A144424B29762D016A30839DA35C7F4CAA9D5
+P2-04 archived acceptance sha256=140FF55FBBCDA963E5ED8D80A4B6363EF2788F7BCAD7D5FA535F32CBE59CA3F3
+P2-05 archived acceptance sha256=166CA74ADE4D9D46DAF1FB33F69D7DB6D86AB2E2381CB7584E1A54D261E529FA
+P2-06 archived acceptance sha256=035C0CEEAEB57B5BA144C840264E9AE4F4759629156128AE55FC9493388B5103
+P2-07 archived acceptance sha256=50AE29EEF483DCA8C85597404BC92308EB13AF75D59D95CDA3F187EE59268767
+P2-08 archived acceptance sha256=F7D5391739D323F66ADAC976B70C681605DBACE3395E3EDD540568F9C1F8A6A7
+
+## Current build matched to P2-08
+VERIFIED_BUILD host-dll sha256=37EF5A519221B113F7EAA70B9EC19C02BD5692D9CE88B813877E965439FD54B7
+VERIFIED_BUILD proxy-config-tests-dll sha256=3E182AF19F52825CC1FD70FC503F9060172706B2F7A2F527BA50705F15A0FDEB
+VERIFIED_BUILD launch-gate sha256=06D3F056F2AD4B9F0AA1111B76E3CE2CE3492FD28067D03AD6B61DEDF75D9A49
+VERIFIED_BUILD sharefs sha256=657BDEC25CF37593AF532B23C23E92B2526458B0E91DA5A372009D499C42EE48
+VERIFIED_BUILD joint-probe sha256=F7A7A8B059AEA3DBC808AEF4EC88FA79F5B30B951C8C8982A5CF733B2B8A2BF3
+VERIFIED_BUILD mihomo sha256=513EC525D782E29E00DD92B25F25623B3811A9B2FC5C51D95E1190BCC7FA0D3C
+VERIFIED_BUILD host-route-probe sha256=56D4D36290A990798A7B071B9C78502C5F5BDA946410CCBC73898C8F0D30415C
+VERIFIED_BUILD storage-recovery-probe sha256=DDF32010175FC93516607833277AA3283141BFB88912B5DDDEF052F7654F1062
+
+## Supplemental R04/E05 Windows native route
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P118_CONTROL phase=before family=ipv4 reachability=verified marker=echoed
+P118_CONTROL phase=before family=ipv6 reachability=verified marker=echoed
+P118_NATIVE phase=before-permit family=ipv4 localRoute=verified protectedPrefixes=24,32 rangeOnly=protected production=protected source=GetIpForwardTable2
+P118_NATIVE phase=before-permit family=ipv6 localRoute=verified protectedPrefixes=64,128 rangeOnly=eligible production=protected source=GetIpForwardTable2
+CONTROL tick=30 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+VERIFIED namespaces identity handles channels
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P118_DENIED workload=pass child=pass family=ipv4,ipv6 direct=4 socks-ip=4 socks-name=4 dns=4
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+PASS gateway opened=1 denied=8 toPeer=131072 fromPeer=131080
+PASS business DNS replies=4
+P118_GATEWAY ipDeniedBeforeMapping=4 totalDenied=8 dnsReplies=4 fixtureMappings=1 businessOpened=1
+P118_NATIVE phase=after family=ipv4 localRoute=verified protectedPrefixes=24,32 rangeOnly=protected production=protected source=GetIpForwardTable2
+P118_NATIVE phase=after family=ipv6 localRoute=verified protectedPrefixes=64,128 rangeOnly=eligible production=protected source=GetIpForwardTable2
+P118_CONTROL phase=after family=ipv4 reachability=verified marker=echoed
+P118_CONTROL phase=after family=ipv6 reachability=verified marker=echoed
+P118_ENDPOINT family=ipv4 accepted=2 authorized=2 extra=0
+P118_ENDPOINT family=ipv6 accepted=2 authorized=2 extra=0
+P118_DOH node=A protectedQueries=10 leaseQueries=1 other=0
+P118_BUSINESS node=A tcp=1 bytes=131072 closed=1 other=0
+CONTROL tick=47 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+
+## Supplemental F04/F05 storage and targeted restart
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+Windows 版本: 10.0.19045.6456
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+CONTROL baseline tick=6 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+CONTROL import tick=35 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+REFUSED import exit=2 archive.tar
+REFUSED export exit=1 explicit project ID
+REFUSED import exit=1 already exists
+REFUSED export exit=1 already exists
+REFUSED import exit=1 leaves the project
+REFUSED import exit=1 ordinary files and directories
+REFUSED import exit=1 crosses a reparse point
+REFUSED export exit=1 crosses a reparse point
+REFUSED export exit=1 selected project is absent
+runc version 1.5.3
+libseccomp: 2.6.1
+VERIFIED namespaces identity handles channels
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+PROJECT_BOUNDARY workload=closed child=closed
+PROJECT_FILE workload written inode=i1 sha256=dc5e2e6bc1c69dc1b1da5afebcf4c2260222d3ca1c867212309e86ab3d65ba0f
+PROJECT_CONFIG workload written inode=i2 sha256=e588881bf39973356df1a7308cd47c6d94f3ecc4b6e4decef7fa6b04136c5eaf
+PROJECT_FILE child written inode=i3 sha256=f13ba5394553ff84d164d46fadb510c972ff06141efb1e57f2a12c219c4cd125
+PROJECT_CONFIG child written inode=i4 sha256=d591fb2cf65fc03679081d98910ed21bfeeaf37d7391da5b05136108192cdf9c
+REFUSED export exit=1 already running
+CONTROL written-running tick=73 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+CONTROL written-stopped tick=83 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+runc version 1.5.3
+libseccomp: 2.6.1
+VERIFIED namespaces identity handles channels
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+PROJECT_BOUNDARY workload=closed child=closed
+PROJECT_FILE workload retained inode=i1 sha256=dc5e2e6bc1c69dc1b1da5afebcf4c2260222d3ca1c867212309e86ab3d65ba0f
+PROJECT_CONFIG workload retained inode=i2 sha256=e588881bf39973356df1a7308cd47c6d94f3ecc4b6e4decef7fa6b04136c5eaf
+PROJECT_FILE child retained inode=i3 sha256=f13ba5394553ff84d164d46fadb510c972ff06141efb1e57f2a12c219c4cd125
+PROJECT_CONFIG child retained inode=i4 sha256=d591fb2cf65fc03679081d98910ed21bfeeaf37d7391da5b05136108192cdf9c
+CONTROL retained-running tick=95 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+CONTROL retained-stopped tick=105 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+REFUSED import exit=1 already exists
+REFUSED export exit=2 archive.tar
+PASS retained project and both configuration objects after targeted restart
+CONTROL export tick=136 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+PASS explicit empty project and empty tar
+P206_GRANTS main=read-write@1 extra=read-write@2
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+VERIFIED namespaces identity handles channels
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P206_CONTROL main-mounted
+CONTROL tick=167 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P206_DECISION WriteRange acl.txt Allowed
+P206_DECISION WriteRange acl.txt Allowed
+P206_WINDOWS_FILE main-stopped data-workload.txt id=f1 sha256=91592A852A7D287DA865F40551184511694DCDF75AB47DDB348DC001E65ED990
+P206_WINDOWS_FILE main-stopped settings-workload.json id=f2 sha256=3E6695B526B0E0E47D2FEA0313F56108E540FD3EB799D6E3302F25727FDCB7FA
+P206_WINDOWS_FILE main-stopped data-child.txt id=f3 sha256=91592A852A7D287DA865F40551184511694DCDF75AB47DDB348DC001E65ED990
+P206_WINDOWS_FILE main-stopped settings-child.json id=f4 sha256=3E6695B526B0E0E47D2FEA0313F56108E540FD3EB799D6E3302F25727FDCB7FA
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+VERIFIED namespaces identity handles channels
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P206_CONTROL extra-mounted
+CONTROL tick=180 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P206_REVOKE extra revision=3 live-files=2 live-watch=1
+P206_CONTROL extra-revoked
+CONTROL tick=182 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P206_DECISION ReadRange extra-workload.txt Revoked
+P206_DECISION ReadRange extra-child.txt Revoked
+P206_DECISION WriteRange extra-workload.txt Revoked
+P206_DECISION WriteRange extra-child.txt Revoked
+P206_DECISION Stat <root> Revoked
+P206_DECISION Stat <root> Revoked
+P206_DECISION Stat <root> Revoked
+P206_DECISION WatchPoll <root> Revoked
+P206_DECISION Stat <root> Revoked
+P206_DECISION WatchClose <root> Revoked
+P206_WINDOWS_FILE extra-revoked extra-workload.txt id=f5 sha256=2E88D54B87A5E5C0593CB9E9CA6901D478C371C8867B468821DBE7ADB22D0900
+P206_WINDOWS_FILE extra-revoked extra-child.txt id=f6 sha256=2E88D54B87A5E5C0593CB9E9CA6901D478C371C8867B468821DBE7ADB22D0900
+P206_RECHECK old-extra-selection mount=absent Windows share startup was refused (Revoked).
+P206_RECHECK same-name-root mount=absent Windows share startup was refused (DirectoryChanged).
+P206_RECHECK current-root-acl mount=absent Windows share startup was refused (WindowsDenied).
+P206_RECHECK pending-policy mount=absent An interrupted directory policy update requires recovery.
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+VERIFIED namespaces identity handles channels
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+P206_CONTROL main-resumed
+CONTROL tick=204 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P206_DECISION WriteRange acl.txt WindowsDenied
+P206_DECISION WriteRange acl.txt WindowsDenied
+P206_DECISION Stat extra-workload.txt NotFound
+P206_DECISION Stat extra-child.txt NotFound
+P206_DECISION Stat extra-workload.txt NotFound
+P206_DECISION Stat extra-child.txt NotFound
+P206_WINDOWS_FILE main-restarted data-workload.txt id=f1 sha256=91592A852A7D287DA865F40551184511694DCDF75AB47DDB348DC001E65ED990
+P206_WINDOWS_FILE main-restarted settings-workload.json id=f2 sha256=3E6695B526B0E0E47D2FEA0313F56108E540FD3EB799D6E3302F25727FDCB7FA
+P206_WINDOWS_FILE main-restarted data-child.txt id=f3 sha256=91592A852A7D287DA865F40551184511694DCDF75AB47DDB348DC001E65ED990
+P206_WINDOWS_FILE main-restarted settings-child.json id=f4 sha256=3E6695B526B0E0E47D2FEA0313F56108E540FD3EB799D6E3302F25727FDCB7FA
+P206_WINDOWS_FILE extra-after-restart extra-workload.txt id=f5 sha256=2E88D54B87A5E5C0593CB9E9CA6901D478C371C8867B468821DBE7ADB22D0900
+P206_WINDOWS_FILE extra-after-restart extra-child.txt id=f6 sha256=2E88D54B87A5E5C0593CB9E9CA6901D478C371C8867B468821DBE7ADB22D0900
+P206_POLICY revision=3 main=active extra=revoked sha256=F69C871093BED0A7FF2A680D29B4E131A2D67624F8C380AE5401A29C05369A61 retained=1
+P206_PROTECTED acl-file=unchanged replacement=unchanged
+PASS Windows share stopped, validated on restart and kept revoked grants closed
+CONTROL share-stopped tick=211 held=1 business=4 dns=4 uid=20001 CONTROL_NET net:[4026531833] PRODUCT_HITS 0
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS project storage persistence and explicit archive targets
+PASS both storage modes recovered through targeted lifecycle and explicit archive targets
+
+## 2026-12-02 read-only recheck
+WSL_LIST Debian default=1 state=Stopped version=2
+WSL_LIST product state=Stopped version=2
+WSL_LIST control state=Stopped version=2
+PASS project receipts and fixture proxy processes absent
+PASS read-only WSL snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C

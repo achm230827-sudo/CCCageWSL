@@ -175,6 +175,53 @@ Windows 通过产品发行版的非 TTY 标准流与可信 Linux 转发器传输
 .\scripts\Test-BusinessChannel.ps1 -Dotnet $dotnet -Permit
 ```
 
+## Linux 持久项目与归档传输
+
+产品使用已登记的专用 WSL 2 `ext4.vhdx`。启动时核验注册、宿主磁盘文件标识和 Linux 项目目录，将所选目录以可写方式挂载到受管普通负载的 `/project`，并以该目录作为工作目录。定向停止释放挂载并保留磁盘。[P2-01 验收证据](docs/evidence/P2-01/README.md)
+
+在仓库根目录使用已构建的 Release 宿主和已登记的产品测试发行版。以下命令中的归档变量分别指向 Windows 上明确选定的输入文件和一个尚不存在的输出文件。
+
+```powershell
+& $dotnet $hostAssembly test-wsl project create empty-demo
+& $dotnet $hostAssembly test-wsl project import imported-demo $selectedImportTar
+& $dotnet $hostAssembly test-wsl project start imported-demo
+& $dotnet $hostAssembly test-wsl stop
+& $dotnet $hostAssembly test-wsl project export imported-demo $selectedNewExportTar
+```
+
+创建和导入均要求新项目 ID。导入导出在项目发行版停止时执行，每次只处理指定项目和一个本地 `.tar` 文件。已有目标、链接和越界路径会被拒绝。原型支持最多 32 MiB、4096 个条目的未压缩 tar，可传输普通文件与目录及文件的所有者执行位。项目 ID 使用小写字母、数字与连字符。
+
+真实普通用户验收使用两个已登记且停止的项目发行版，以及脚本生成的合成归档。测试文件保留以供复核。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -ProjectStorage
+.\scripts\Test-WslProjectStorage.ps1 -Dotnet $dotnet
+```
+
+## Windows 逐目录授权验收
+
+Windows 宿主通过 `DirectoryGrants.AuthorizeAsync` 为明确选定的本地 NTFS 目录登记只读或读写授权，通过 `RevokeAsync` 撤销指定授权。受管负载通过私有文件通道提交授权 ID、相对文件路径和读写请求。宿主每次核对授权版本、目录对象和实际 Windows ACL，并在回复前关闭原文件句柄。[P2-02 验收证据](docs/evidence/P2-02/README.md)
+
+在已构建 Release、两份已登记的项目测试发行版均已停止时运行。脚本生成合成主目录、附加目录和模拟个人目录，并在同一启动代次里验证授予和撤销。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -DirectoryAuthorization
+.\scripts\Test-WslDirectoryAuthorization.ps1 -Dotnet $dotnet
+```
+
+## Windows 原目录实时共享
+
+受管环境的 `/share/files` 映射一个已授权的本地 NTFS 原目录。普通程序可枚举已有目录并创建、读取、修改、重命名和删除普通文件。改名目标须为同一授权根内的新名称。Linux 读取直接访问 Windows 原文件，Windows 保存后下一次读取可看到当前内容。Linux 文件操作的错误返回对应的 `errno`，宿主可区分范围、授权、Windows ACL、名称冲突和文件 I/O。[P2-03 验收证据](docs/evidence/P2-03/README.md)
+
+打开 `/share/changes` 后可用 `poll` 等待已授权根目录的直接子项事件，再通过 `read` 读取包含事件类型及相对名称的 UTF-8 记录。队列溢出会报告 `overflow`，调用方可重新枚举。`/share/files` 和 `/share/changes` 都随定向停止释放。
+
+在已构建 Release、两份项目测试发行版均已停止时运行。脚本分别从 Windows 和实际受管父子进程修改合成原文件并核对通知。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -SharedDirectory
+.\scripts\Test-WslDirectoryAuthorization.ps1 -Dotnet $dotnet -SharedDirectory
+```
+
 ## 原型运行依赖
 
 宿主工程使用 SDK 自带的 .NET Runtime `10.0.15`。为后续 P1 任务选定以下上游发布件，接入产品测试资源时核对文件摘要和有效版本。

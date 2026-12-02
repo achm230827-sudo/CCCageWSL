@@ -38,6 +38,9 @@ sample() {
     grep -m 1 "^ENDPOINTS $generation " "$run/events"
     grep '^CONTROL tick=' "$run/events" | tail -n 1
     printf 'CONTROL_NET %s\n' "$(readlink "/proc/$pid/ns/net")"
+    settings=$(sha256sum /etc/wsl.conf /etc/resolv.conf /etc/hosts)
+    signature=$(printf '%s\n' "$settings" | sha256sum)
+    printf 'CONTROL_CONFIG sha256=%s\n' "${signature%% *}"
     printf 'PRODUCT_HITS %s\n' "$(grep -c '^PRODUCT_HIT ' "$run/events" || :)"
     if [ -f "$run/protected.sh" ]; then
         . "$run/protected.sh"

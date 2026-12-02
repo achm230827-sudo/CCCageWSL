@@ -1,0 +1,404 @@
+# P2-07 sanitized acceptance record
+# 2026-12-01 Asia/Shanghai
+# Windows/WSL versions, build identity, two completed rounds and regression results.
+# Owned names, registration and session identifiers, Windows paths and local test ports are omitted.
+# Fresh READY and P207_CLEANUP IDs in each round are mapped to the same generation ordinals.
+
+## Release and probe build
+POWERSHELL 7.6.9
+DOTNET_SDK 10.0.404
+ZIG 0.15.2
+ALPINE_FIXTURE 3.24.4
+    0 个警告
+    0 个错误
+BUILD host-dll sha256=58453235E55570AB63F69D9FF77F6CA15A121A68372BD3C230C588B53718DF67
+BUILD proxy-config-tests-dll sha256=BD478D4305E029AF5A928417D7617011CA2F41218D59542AA4E08C704FB8BC3A
+BUILD launch-gate sha256=27C971111F2A063CA3E7FCE468DC0821DA413C0150157F92DCBD7403CDF740BE
+BUILD control-probe sha256=3B19AAAD389893664432F020CC94DC8CF53C26DA3A1C7E6CE4A09091FAF7A891
+BUILD sharefs sha256=657BDEC25CF37593AF532B23C23E92B2526458B0E91DA5A372009D499C42EE48
+BUILD coexistence-probe sha256=3AAC62B9C743F40C4E3634C0F45174ABD3DD0419CA077F88FF7988F57DC9E9E1
+
+## First completed run (earlier raw attempt-03)
+READY g1
+P207_CLEANUP stage=save generation=g1 owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+READY g2
+P207_CLEANUP stage=revoke generation=g2 owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+READY g3
+P207_DISCONNECT host-file-reply=closed
+P207_FAULT old-handles=2 new-opens=2 watch=1 sockets=2 closed=1
+P207_FAULT_READ_ERRNO workload=107 child=103
+P207_CLEANUP stage=fault generation=g3 owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+P207_OLD_GRANT revision=3 mount=absent decision=Revoked
+READY g4
+P207_CLEANUP stage=restore generation=g4 owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+P207_ARCHIVE retained=5 sha256=CBAEFE8191DD1E82A40B0FCD9D933DB9619915651B2D20AE02C23655C8642CCB
+P207_RETAINED windows-originals=matched sha256=C219015D1C2C047A370E0A61A8813066B313F7EF6787B880B9F69F9C3CA7C640 grant-revision=3 linux-files=5
+PASS coexistence start, stop, fault, revocation, owned cleanup and recovery
+PASS 14 independent continuity samples and four verified retirements
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+## Second completed run
+WSL 版本: 3.0.5.0
+内核版本: 6.18.58.1-1
+Windows 版本: 10.0.19045.6456
+WSL_LIST Debian default=1 state=Stopped version=2
+WSL_LIST product state=Stopped version=2
+WSL_LIST control state=Stopped version=2
+CONTROL tick=1 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_FIXTURE <synthetic-project> synthetic-only
+P207_CONTROL baseline product=stopped other-running=matched registry=matched
+CONTROL tick=6 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+PROJECT project-import p207-<synthetic-project> ext4 inode=7685
+WSL_RESOURCE product state=Stopped version=2
+P207_CONTROL project-imported product=stopped other-running=matched registry=matched
+CONTROL tick=16 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_SESSION stage=save
+P207_GRANTS main=active@1 extra=active@2
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+P207_PROJECT stage=save ext4 inode=7685
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+NSpid:	78	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 78 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+NSpid:	86	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 86 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY g1
+P207_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P207_MOUNT 363 358 8:64 /var/lib/cccagewsl-projects/p207-<synthetic-project> /project rw,nosuid,nodev,relatime - ext4 /dev/sde rw,discard,errors=remount-ro,data=ordered
+P207_PROJECT_FILE stage=save workload.txt inode=7726 sha256=228f5a17ab29a87fb5a4278d73115afc9deeedc6a7f2d3277890f143d74c3a2c
+P207_PROJECT_FILE stage=save workload.json inode=7728 sha256=502c969ad5e974032e358f4e0acf56ef8bbf0c9c8348b754cbf8c4ac938bdc78
+P207_PROJECT_FILE stage=save child.txt inode=7725 sha256=e7ce0f055d1d8b5451651c4cdc22bb31f1da0e07102c1f5977b225ccb78f0a93
+P207_CONTROL save-mounted product=running other-running=matched registry=matched
+P207_PROJECT_FILE stage=save child.json inode=7727 sha256=76f8047c0643b34ec96c320ccb6c75550196c6d1b0454a4458ae547faa480dd9
+P203_WORKLOAD_OK
+CONTROL tick=27 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_CLEANUP stage=save generation=g1 owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+WSL_RESOURCE product state=Stopped version=2
+P207_HOST_RELEASE stage=save receipt=gone grant-lock=free
+P207_CONTROL save-stopped product=stopped other-running=matched registry=matched
+CONTROL tick=31 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_SESSION stage=revoke
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+P207_PROJECT stage=revoke ext4 inode=7685
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+NSpid:	77	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 77 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+NSpid:	85	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 85 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY g2
+P207_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P207_MOUNT 363 358 8:64 /var/lib/cccagewsl-projects/p207-<synthetic-project> /project rw,nosuid,nodev,relatime - ext4 /dev/sde rw,discard,errors=remount-ro,data=ordered
+P207_CONTROL revoke-mounted product=running other-running=matched registry=matched
+CONTROL tick=41 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_REVOKE extra=revoked@3 handles=2 watch=1
+P207_CONTROL extra-revoked product=running other-running=matched registry=matched
+CONTROL tick=43 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_DECISION ReadRange data.txt Revoked
+P207_DECISION ReadRange data.txt Revoked
+P207_DECISION WriteRange data.txt Revoked
+P207_DECISION WriteRange data.txt Revoked
+P207_DECISION Stat <root> Revoked
+P207_DECISION Stat <root> Revoked
+P207_DECISION Stat <root> Revoked
+P207_DECISION Stat <root> Revoked
+P207_DECISION WatchPoll <root> Revoked
+P207_PROJECT_FILE stage=revoke workload.txt inode=7726 sha256=228f5a17ab29a87fb5a4278d73115afc9deeedc6a7f2d3277890f143d74c3a2c
+P207_PROJECT_FILE stage=revoke workload.json inode=7728 sha256=502c969ad5e974032e358f4e0acf56ef8bbf0c9c8348b754cbf8c4ac938bdc78
+P207_PROJECT_FILE stage=revoke child.txt inode=7725 sha256=e7ce0f055d1d8b5451651c4cdc22bb31f1da0e07102c1f5977b225ccb78f0a93
+P207_PROJECT_FILE stage=revoke child.json inode=7727 sha256=76f8047c0643b34ec96c320ccb6c75550196c6d1b0454a4458ae547faa480dd9
+P203_WORKLOAD_OK
+P207_CLEANUP stage=revoke generation=g2 owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+WSL_RESOURCE product state=Stopped version=2
+P207_HOST_RELEASE stage=revoke receipt=gone grant-lock=free
+P207_CONTROL revoke-stopped product=stopped other-running=matched registry=matched
+CONTROL tick=48 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_SESSION stage=fault
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+P207_PROJECT stage=fault ext4 inode=7685
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+NSpid:	78	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 78 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+NSpid:	85	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 85 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY g3
+P207_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P207_MOUNT 363 358 8:64 /var/lib/cccagewsl-projects/p207-<synthetic-project> /project rw,nosuid,nodev,relatime - ext4 /dev/sde rw,discard,errors=remount-ro,data=ordered
+P207_CONTROL fault-mounted product=running other-running=matched registry=matched
+CONTROL tick=57 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_CONTROL fault-before-disconnect product=running other-running=matched registry=matched
+CONTROL tick=60 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_DISCONNECT host-file-reply=closed
+P207_FAULT old-handles=2 new-opens=2 watch=1 sockets=2 closed=1
+P207_FAULT_READ_ERRNO workload=107 child=103
+P207_PROJECT_FILE stage=fault workload.txt inode=7726 sha256=228f5a17ab29a87fb5a4278d73115afc9deeedc6a7f2d3277890f143d74c3a2c
+P207_PROJECT_FILE stage=fault workload.json inode=7728 sha256=502c969ad5e974032e358f4e0acf56ef8bbf0c9c8348b754cbf8c4ac938bdc78
+P207_PROJECT_FILE stage=fault child.txt inode=7725 sha256=e7ce0f055d1d8b5451651c4cdc22bb31f1da0e07102c1f5977b225ccb78f0a93
+P207_PROJECT_FILE stage=fault child.json inode=7727 sha256=76f8047c0643b34ec96c320ccb6c75550196c6d1b0454a4458ae547faa480dd9
+P203_WORKLOAD_OK
+P207_CLEANUP stage=fault generation=g3 owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+WSL_RESOURCE product state=Stopped version=2
+P207_HOST_RELEASE stage=fault receipt=gone grant-lock=free
+P207_CONTROL fault-stopped product=stopped other-running=matched registry=matched
+CONTROL tick=64 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+WSL_RESOURCE product state=Stopped version=2
+P207_OLD_GRANT revision=3 mount=absent decision=Revoked
+P207_CONTROL old-grant-refused product=stopped other-running=matched registry=matched
+CONTROL tick=69 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_SESSION stage=restore
+SHARE_START directory=Allowed
+runc version 1.5.3
+libseccomp: 2.6.1
+P207_PROJECT stage=restore ext4 inode=7685
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+CGROUP shared controllers unchanged
+VERIFIED namespaces identity handles channels
+OUTSIDE net:[4026531833] mnt:[4026532231] pid:[4026532230] ipc:[4026532216]
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+NSpid:	79	1
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK workload 79 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP workload user:[4026531837] uid=20001:20001 gid=20001:20001
+Uid:	20001	20001	20001	20001
+Gid:	20001	20001	20001	20001
+NSpid:	85	7
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+TASK child 85 net:[4026532237] mnt:[4026532233] pid:[4026532236] ipc:[4026532235] fds=0,1,2:null
+IDMAP child user:[4026531837] uid=20001:20001 gid=20001:20001
+READY g4
+P207_MOUNT 362 358 0:112 / /share rw,nosuid,nodev,noexec,relatime - fuse.cccage-share cccage-share rw,user_id=20001,group_id=20001,default_permissions,allow_other,max_read=4096
+P207_MOUNT 363 358 8:64 /var/lib/cccagewsl-projects/p207-<synthetic-project> /project rw,nosuid,nodev,relatime - ext4 /dev/sde rw,discard,errors=remount-ro,data=ordered
+P207_CONTROL restore-mounted product=running other-running=matched registry=matched
+CONTROL tick=78 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_DECISION Stat extra.txt NotFound
+P207_DECISION Stat extra.txt NotFound
+P207_PROJECT_FILE stage=restore workload.txt inode=7726 sha256=228f5a17ab29a87fb5a4278d73115afc9deeedc6a7f2d3277890f143d74c3a2c
+P207_PROJECT_FILE stage=restore workload.json inode=7728 sha256=502c969ad5e974032e358f4e0acf56ef8bbf0c9c8348b754cbf8c4ac938bdc78
+P207_PROJECT_FILE stage=restore child.txt inode=7725 sha256=e7ce0f055d1d8b5451651c4cdc22bb31f1da0e07102c1f5977b225ccb78f0a93
+P207_PROJECT_FILE stage=restore child.json inode=7727 sha256=76f8047c0643b34ec96c320ccb6c75550196c6d1b0454a4458ae547faa480dd9
+P203_WORKLOAD_OK
+P207_CLEANUP stage=restore generation=g4 owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+WSL_RESOURCE product state=Stopped version=2
+P207_HOST_RELEASE stage=restore receipt=gone grant-lock=free
+P207_CONTROL restore-stopped product=stopped other-running=matched registry=matched
+CONTROL tick=83 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+WSL_RESOURCE product state=Stopped version=2
+P207_ARCHIVE retained=5 sha256=D2E486AD6227F7A4F1350D2A62E783CE9472B61BC13AC1FE3D74929513D55451
+P207_CONTROL export-verified product=stopped other-running=matched registry=matched
+CONTROL tick=91 held=1 business=4 dns=4 uid=20001
+CONTROL_NET net:[4026531833]
+CONTROL_CONFIG sha256=584fac711c258a458e78fdc0c37e95c7f8ebaa4827ce23a0305454208c947dcd
+PRODUCT_HITS 0
+P207_RETAINED windows-originals=matched sha256=3303288D03B696EF667FAE31964EE9BC0B1107D11ADCEB9124663C5A5405682A grant-revision=3 linux-files=5
+PASS coexistence start, stop, fault, revocation, owned cleanup and recovery
+PASS 14 independent continuity samples and four verified retirements
+WSL_RESOURCE control state=Stopped version=2
+WSL_RESOURCE product state=Stopped version=2
+WSL_RESOURCE control state=Stopped version=2
+WSL_LIST Debian default=1 state=Stopped version=2
+WSL_LIST product state=Stopped version=2
+WSL_LIST control state=Stopped version=2
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+## Final host recheck after regressions
+PASS no active product or control generation
+PASS unchanged final host snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+## Earlier attempts (excluded from successful runs)
+ATTEMPT 01 pass=0 reason=probe-did-not-accept-observed-disconnect-errors
+ATTEMPT 02 pass=0 reason=host-pipe-wait-did-not-retire
+ATTEMPT 02 recovery=verified-owned-sharefs-only scope=save
+P207_CLEANUP stage=fault generation=attempt-01-fault owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+P207_CLEANUP stage=save generation=attempt-02-save owned=1 backend=gone cgroup=gone mounts=gone run=gone persistent-target=refused
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+## Regression results
+REGRESSION host
+PASS default startup (exit 0)
+PASS status command (exit 0)
+PASS unsupported command (exit 2)
+PASS extra argument (exit 2)
+PASS arbitrary fetch has no CLI entry (exit 2)
+PASS arbitrary lookup has no CLI entry (exit 2)
+PASS authorized status {"status":"offline"}
+PASS Windows pipe ACL permits only the logon SID and denies NETWORK
+PASS Windows anonymous token denied at pipe open
+PASS unverifiable client identity {"error":"forbidden"}
+PASS foreign instance {"error":"forbidden"}
+PASS execute-windows-command {"error":"forbidden"}
+PASS set-egress-policy {"error":"forbidden"}
+PASS read-proxy-credentials {"error":"forbidden"}
+PASS fetch-subscription {"error":"forbidden"}
+PASS resolve-selected-node {"error":"forbidden"}
+PASS resolve-business-dns {"error":"forbidden"}
+PASS arbitrary bootstrap URL {"error":"invalid_request"}
+PASS arbitrary bootstrap name {"error":"invalid_request"}
+PASS missing parameter {"error":"invalid_request"}
+PASS extra identity parameter {"error":"invalid_request"}
+PASS duplicate operation {"error":"invalid_request"}
+PASS non-string instance ID {"error":"invalid_request"}
+PASS invalid instance ID {"error":"invalid_request"}
+PASS empty instance ID {"error":"invalid_request"}
+PASS padded instance ID {"error":"invalid_request"}
+PASS malformed JSON {"error":"invalid_request"}
+PASS trailing JSON {"error":"invalid_request"}
+PASS invalid Unicode escape {"error":"invalid_request"}
+PASS oversized message {"error":"invalid_request"}
+PASS unverifiable caller with arbitrary bootstrap URL {"error":"forbidden"}
+PASS invalid UTF-8 {"error":"invalid_request"}
+PASS maximum size message {"status":"offline"}
+PASS idle connection closed at the server deadline
+PASS authorized status after denials and timeout {"status":"offline"}
+
+REGRESSION p105
+PASS isolation preparation refused before workload (exit 1)
+PASS host registry=9588E68737DB9E169B2ABC13F8418242F02A2ECCB931C8A0CF7044A4D4CCF7AB wslconfig=absent other-registrations=1
+PASS offline business, DNS and scoped lifecycle
+
+REGRESSION p203
+PASS original directory sharing, bidirectional changes, notifications and diagnostics
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+REGRESSION p205
+PASS Windows view and save, managed build, test, format and Git hooks
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+REGRESSION p206
+PASS retained project and both configuration objects after targeted restart
+PASS explicit empty project and empty tar
+PASS Windows share stopped, validated on restart and kept revoked grants closed
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS project storage persistence and explicit archive targets
+PASS both storage modes recovered through targeted lifecycle and explicit archive targets
+

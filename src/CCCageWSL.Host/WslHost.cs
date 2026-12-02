@@ -101,9 +101,55 @@ internal static class WslHost
     internal static Process StartGuard(string name, string script, params string[] guardArguments) =>
         Start(GuardArguments(name, script, guardArguments));
 
-    private static string[] GuardArguments(string name, string script, string[] arguments) =>
+    internal static Process StartPrivateMountGuard(string name, string script, string[] guardArguments) =>
+        Start(GuardArguments(name, script, guardArguments, privateMounts: true));
+
+    internal static async Task<byte[]> RunGuardExportAsync(string name, string script, string[] guardArguments)
+    {
+        using var process = StartGuard(name, script, guardArguments);
+        process.StandardInput.Close();
+        Task<string> error = process.StandardError.ReadToEndAsync();
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var archive = new MemoryStream();
+        try
+        {
+            var output = process.StandardOutput.BaseStream;
+            var buffer = new byte[64 * 1024];
+            int length;
+            while ((length = await output.ReadAsync(buffer, deadline.Token)) > 0)
+            {
+                if (archive.Length + length > ProjectArchive.MaxBytes)
+                {
+                    throw new InvalidDataException("The selected project exceeds the 32 MiB export limit.");
+                }
+                archive.Write(buffer, 0, length);
+            }
+            await process.WaitForExitAsync(deadline.Token);
+            if (process.ExitCode != 0)
+            {
+                throw new IOException($"Project export failed in the verified fixture. {(await error).Trim()}");
+            }
+            archive.Position = 0;
+            return ProjectArchive.Normalize(archive);
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            throw new TimeoutException("The project export did not complete in time.");
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill();
+                await process.WaitForExitAsync();
+            }
+        }
+    }
+
+    private static string[] GuardArguments(string name, string script, string[] arguments, bool privateMounts = false) =>
         ["--distribution", name, "--user", "root", "--cd", "/", "--exec",
-            "/bin/busybox", "ash", "-c", script, "cccage-p104", .. arguments];
+            "/bin/busybox", .. privateMounts ? new[] { "unshare", "-m", "/bin/busybox" } : Array.Empty<string>(),
+            "ash", "-c", script, "cccage-p104", .. arguments];
 
     private static Task<string> RunAsync(TimeSpan deadline, params string[] arguments) =>
         RunAsync(deadline, ReadOnlyMemory<byte>.Empty, arguments);

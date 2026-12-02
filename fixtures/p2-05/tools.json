@@ -1,0 +1,37 @@
+[
+  {
+    "file": "git-2.54.1-r0.apk",
+    "sha256": "A8D6464152F823B28D80876142649BFDDD8AC7959B5C24BE9F8F7F2B5E2421DC",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/git-2.54.1-r0.apk"
+  },
+  {
+    "file": "pcre2-10.49-r0.apk",
+    "sha256": "2919897914820F42A17A8D7D37DF310D2DFAD1C82EBE5F539CC5C765F916752A",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/pcre2-10.49-r0.apk"
+  },
+  {
+    "file": "lua5.4-5.4.8-r0.apk",
+    "sha256": "B5E2026747C49131C48E2EEA8D9BFC8A446641D57E3D26629529E87C2B004CC0",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/lua5.4-5.4.8-r0.apk"
+  },
+  {
+    "file": "lua5.4-libs-5.4.8-r0.apk",
+    "sha256": "3A77AAF5C0D396E62FAF67F5D5D190A06B3960C50ED8D531DAD68557DB638AA8",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/lua5.4-libs-5.4.8-r0.apk"
+  },
+  {
+    "file": "readline-8.3.3-r1.apk",
+    "sha256": "766911ECB986A6C5CF0841A6B556CD1E9DBBF22B3559726DE32416486CD15C81",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/readline-8.3.3-r1.apk"
+  },
+  {
+    "file": "libncursesw-6.6_p20260516-r0.apk",
+    "sha256": "CF8CAA8A88BC4CE9D9E395567FEFAF9EF7FBD55C50AE6155B35C1B58F3755023",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libncursesw-6.6_p20260516-r0.apk"
+  },
+  {
+    "file": "stylua-linux-x86_64-musl.zip",
+    "sha256": "48EE7DB28346F96F4BD545E190AB080A88A7B5A664E97649CF5D5C60426F402D",
+    "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64-musl.zip"
+  }
+]

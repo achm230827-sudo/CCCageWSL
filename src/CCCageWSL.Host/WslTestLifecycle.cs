@@ -1,5 +1,7 @@
 using System.Formats.Tar;
+using System.Diagnostics;
 using System.Globalization;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
@@ -20,17 +22,18 @@ internal sealed class WslTestLifecycle(
     private sealed record Receipt(Guid RegistrationId, Guid Generation);
     private sealed record Package(byte[] Data, string[] Digests);
 
-    public async Task StartAsync(string check, string? endpoints = null)
+    public async Task StartAsync(string check, string? endpoints = null, string? project = null)
     {
-        var package = BuildPackage(endpoints);
-        string launcher = ReadLauncher();
+        var package = BuildPackage(check, endpoints, project is not null);
+        string launcher = ReadLauncher(project is not null);
         var receipt = await ClaimStoppedAsync();
         try
         {
             string result = await WslHost.RunGuardAsync(name, launcher, package.Data,
-                [resourceId.ToString("D"), receipt.Generation.ToString("N"), check, .. package.Digests]);
+                [resourceId.ToString("D"), receipt.Generation.ToString("N"), check, .. package.Digests,
+                    .. project is null ? Array.Empty<string>() : new[] { project }]);
             verifyOwnership();
-            if (check != "normal" || !HasLine(result, $"READY {receipt.Generation:N}")
+            if (check is not ("normal" or "project" or "project-probe") || !HasLine(result, $"READY {receipt.Generation:N}")
                 || !HasLine(result, "VERIFIED namespaces identity handles channels")
                 || (endpoints is not null && !HasLine(result, "OFFLINE_PROBE workload=8:EPERM child=8:EPERM"))
                 || !await WslHost.IsRunningAsync(name))
@@ -52,6 +55,27 @@ internal sealed class WslTestLifecycle(
                     cleanupError);
             }
             throw;
+        }
+    }
+
+    public async Task<byte[]> TransferProjectAsync(string operation, string project, ReadOnlyMemory<byte> archive)
+    {
+        string launcher = ReadLauncher(project: true);
+        var receipt = await ClaimStoppedAsync();
+        string[] arguments = [resourceId.ToString("D"), receipt.Generation.ToString("N"), $"project-{operation}", project];
+        try
+        {
+            if (operation == "export")
+            {
+                return await WslHost.RunGuardExportAsync(name, launcher, arguments);
+            }
+
+            Console.Write(await WslHost.RunGuardAsync(name, launcher, archive, arguments));
+            return [];
+        }
+        finally
+        {
+            await StopClaimedAsync();
         }
     }
 
@@ -151,15 +175,16 @@ internal sealed class WslTestLifecycle(
         File.Move(temporary, receiptPath);
     }
 
-    private Package BuildPackage(string? endpoints)
+    private Package BuildPackage(string mode, string? endpoints, bool project)
     {
         string cache = Path.Combine(repository, ".artifacts", "P1-04");
         using var tar = new MemoryStream();
         string[] digests = new string[endpoints is null ? 3 : 4];
         using (var writer = new TarWriter(tar, leaveOpen: true))
         {
-            string[] buildFiles = [Path.Combine(cache, "runc.amd64"), Path.Combine(cache, "gate"),
-                endpoints is null ? Path.Combine(cache, "workload") : Path.Combine(repository, ".artifacts", "P1-05", "probe")];
+            string payload = mode == "project-probe" ? Path.Combine(repository, ".artifacts", "P2-01", "probe")
+                : endpoints is null ? Path.Combine(cache, "workload") : Path.Combine(repository, ".artifacts", "P1-05", "probe");
+            string[] buildFiles = [Path.Combine(cache, "runc.amd64"), Path.Combine(cache, "gate"), payload];
             string[] entries = ["runc", "gate", "workload"];
             for (int i = 0; i < buildFiles.Length; ++i)
             {
@@ -167,7 +192,17 @@ internal sealed class WslTestLifecycle(
             }
 
             using var config = OpenResource("P104.config.json");
-            WriteEntry(writer, "config.template", config, executable: false);
+            if (project)
+            {
+                var root = JsonNode.Parse(config) ?? throw new InvalidDataException("Missing product runtime configuration.");
+                MountProject(root);
+                using var rendered = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(root));
+                WriteEntry(writer, "config.template", rendered, executable: false);
+            }
+            else
+            {
+                WriteEntry(writer, "config.template", config, executable: false);
+            }
             if (endpoints is not null)
             {
                 byte[] data = Encoding.ASCII.GetBytes(endpoints + "\n");
@@ -177,6 +212,220 @@ internal sealed class WslTestLifecycle(
             }
         }
         return new Package(tar.ToArray(), digests);
+    }
+
+    internal async Task RunDirectoryFixtureAsync(WslDirectoryFixture fixture, CancellationToken cancellation)
+    {
+        if (fixture.Coexistence is { } coexistence)
+        {
+            ProjectArchive.CheckProjectId(coexistence.Project);
+            if (fixture.Kind != DirectoryFixtureKind.Sharing || !Enum.IsDefined(coexistence.Stage))
+            {
+                throw new ArgumentException("The coexistence fixture requires a verified share and a defined stage.");
+            }
+        }
+        Guid? mountGrant = fixture.Mount ? fixture.ReadMountGrant() : null;
+        if (mountGrant is { } selected)
+        {
+            fixture = fixture with { ProbeInput = Encoding.ASCII.GetBytes($"{selected:N}\n") };
+        }
+        var package = BuildDirectoryPackage(fixture);
+        verifyOwnership();
+        using var grants = new DirectoryGrants(fixture.RecordDirectory, resourceId, registrationId);
+        var receipt = await ClaimStoppedAsync();
+        try
+        {
+            await fixture.Configure(grants, cancellation);
+            if (mountGrant is { } id)
+            {
+                await VerifyShareRootAsync(grants, id, cancellation);
+            }
+            var challenge = Guid.NewGuid();
+            string launcher = ReadLauncher();
+            string[] arguments = [resourceId.ToString("D"), receipt.Generation.ToString("N"), fixture.Mount ? "sharing" : "directory",
+                .. package.Digests[..4], package.Data.Length.ToString(CultureInfo.InvariantCulture), challenge.ToString("N"), package.Digests[4]];
+            if (fixture.Kind == DirectoryFixtureKind.ProjectWorkflow)
+            {
+                launcher = ReadScript("P205.setup.sh") + "\n" + launcher;
+                arguments = [.. arguments, "workflow"];
+            }
+            if (fixture.Coexistence is { } cycle)
+            {
+                launcher = ReadScript("P207.cleanup.sh") + "\n" + ReadLauncher(project: true);
+                arguments = [.. arguments, "coexistence", cycle.Project, cycle.Stage.ToString().ToLowerInvariant()];
+            }
+            using var process = fixture.Mount ? WslHost.StartPrivateMountGuard(name, launcher, arguments)
+                : WslHost.StartGuard(name, launcher, arguments);
+            await WslDirectorySession.RunAsync(process, package.Data, resourceId, receipt.Generation, challenge, () =>
+            {
+                verifyOwnership();
+                if (ReadReceipt() != receipt || process.HasExited)
+                {
+                    throw new SecurityException("The directory channel no longer belongs to the active fixture.");
+                }
+            }, grants, fixture, cancellation);
+        }
+        finally
+        {
+            await StopClaimedAsync();
+        }
+    }
+
+    private static async Task VerifyShareRootAsync(DirectoryGrants grants, Guid id, CancellationToken token)
+    {
+        var root = new DirectoryRequest(id, DirectoryOperation.Stat, "", []);
+        var decision = await grants.RespondAsync(root, (_, _) => Task.CompletedTask, token);
+        Console.WriteLine($"SHARE_START directory={decision}");
+        if (decision != DirectoryDecision.Allowed)
+        {
+            throw new SecurityException($"Windows share startup was refused ({decision}).");
+        }
+    }
+
+    private Package BuildDirectoryPackage(WslDirectoryFixture fixture)
+    {
+        string previous = Path.Combine(repository, ".artifacts", "P1-04");
+        bool mount = fixture.Mount;
+        bool workflow = fixture.Kind == DirectoryFixtureKind.ProjectWorkflow;
+        string storage = Path.Combine(repository, ".artifacts", mount ? "P2-03" : "P2-02");
+        string backend = mount ? "sharefs" : "relay";
+        string probeDirectory = fixture.Kind switch
+        {
+            _ when fixture.Coexistence is not null => Path.Combine(repository, ".artifacts", "P2-07"),
+            DirectoryFixtureKind.PathBoundary => Path.Combine(repository, ".artifacts", "P2-04"),
+            DirectoryFixtureKind.ProjectWorkflow => Path.Combine(repository, ".artifacts", "P2-05"),
+            DirectoryFixtureKind.StorageRecovery => Path.Combine(repository, ".artifacts", "P2-06"),
+            _ => storage
+        };
+        using var tar = new MemoryStream();
+        string[] digests;
+        using (var writer = new TarWriter(tar, leaveOpen: true))
+        {
+            digests =
+            [
+                WriteExecutable(writer, Path.Combine(previous, "runc.amd64"), "runc"),
+                WriteExecutable(writer, Path.Combine(previous, "gate"), "gate"),
+                WriteExecutable(writer, Path.Combine(probeDirectory, "probe"), "workload"),
+                WriteExecutable(writer, Path.Combine(storage, backend), backend),
+                Convert.ToHexString(SHA256.HashData(fixture.ProbeInput)).ToLowerInvariant()
+            ];
+            using var config = OpenResource("P104.config.json");
+            var root = JsonNode.Parse(config) ?? throw new InvalidDataException("Missing product runtime configuration.");
+            var rules = root["linux"]!["seccomp"]!["syscalls"]!.AsArray();
+            if (mount)
+            {
+                MountShare(root);
+                rules.Add(JsonNode.Parse("""
+                    {"names":["poll","ppoll","pwrite64","pread64","ftruncate","fsync",
+                        "fdatasync","rename","renameat","renameat2","unlink","unlinkat"],"action":"SCMP_ACT_ALLOW"}
+                    """));
+            }
+            else
+            {
+                rules.Add(JsonNode.Parse("""{"names":["connect","setsockopt"],"action":"SCMP_ACT_ALLOW"}"""));
+                rules.Add(JsonNode.Parse("""
+                    {"names":["socket"],"action":"SCMP_ACT_ALLOW","args":[
+                        {"index":0,"value":2,"valueTwo":0,"op":"SCMP_CMP_EQ"},
+                        {"index":1,"value":15,"valueTwo":1,"op":"SCMP_CMP_MASKED_EQ"},
+                        {"index":2,"value":0,"valueTwo":0,"op":"SCMP_CMP_EQ"}
+                    ]}
+                    """));
+            }
+            if (workflow)
+            {
+                root["mounts"]!.AsArray().Add(JsonNode.Parse("""
+                    {"destination":"/work","type":"tmpfs","source":"tmpfs",
+                     "options":["rw","nosuid","nodev","noexec","mode=0700","uid=20001","gid=20001","size=16m"]}
+                    """));
+                rules.Add(JsonNode.Parse("""
+                    {"names":["chdir","getcwd","umask","uname","mkdir","mkdirat","rmdir","fchmod","chmod","fchmodat",
+                        "link","linkat","utimensat","pipe","pipe2","vfork","madvise","getrusage","gettimeofday","pselect6","statfs"],
+                     "action":"SCMP_ACT_ALLOW"}
+                    """));
+                // Allow threads and ordinary subprocesses while excluding every namespace creation flag.
+                rules.Add(JsonNode.Parse("""
+                    {"names":["clone"],"action":"SCMP_ACT_ALLOW","args":[
+                        {"index":0,"value":2114060416,"valueTwo":0,"op":"SCMP_CMP_MASKED_EQ"}
+                    ]}
+                    """));
+                WriteWorkflowTools(writer, probeDirectory);
+            }
+            if (fixture.Coexistence is not null)
+            {
+                MountProject(root);
+            }
+            using var rendered = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(root));
+            WriteEntry(writer, "config.template", rendered, executable: false);
+            using var inputs = new MemoryStream(fixture.ProbeInput);
+            WriteEntry(writer, "directory-inputs", inputs, executable: false);
+            string script = fixture.Coexistence is not null ? "P207.serve.sh" : mount ? "P203.serve.sh" : "P202.serve.sh";
+            using var supervisor = new MemoryStream(Encoding.UTF8.GetBytes(ReadScript(script)));
+            WriteEntry(writer, "directory.sh", supervisor, executable: false);
+        }
+        return new Package(tar.ToArray(), digests);
+    }
+
+    private static void MountShare(JsonNode root) =>
+        root["mounts"]!.AsArray().Add(JsonNode.Parse("""
+            {"destination":"/share","type":"bind","source":"@SHARE_SOURCE@","options":["bind","private","rw","nosuid","nodev","noexec"]}
+            """));
+
+    private static void MountProject(JsonNode root)
+    {
+        root["process"]!["cwd"] = "/project";
+        root["process"]!["args"]!.AsArray().Add("@PROJECT_INODE@");
+        root["mounts"]!.AsArray().Add(JsonNode.Parse("""
+            {"destination":"/project","type":"bind","source":"@PROJECT_SOURCE@","options":["bind","private","rw","nosuid","nodev"]}
+            """));
+        root["linux"]!["seccomp"]!["syscalls"]!.AsArray().Add(JsonNode.Parse("""
+            {"names":["fsync","fdatasync","mkdir","mkdirat","unlink","unlinkat","rename","renameat","renameat2","ftruncate"],
+             "action":"SCMP_ACT_ALLOW"}
+            """));
+    }
+
+    private static void WriteWorkflowTools(TarWriter writer, string directory)
+    {
+        using var pin = OpenResource("P205.tools.json");
+        using var tools = JsonDocument.Parse(pin);
+        foreach (var entry in tools.RootElement.EnumerateArray())
+        {
+            string file = entry.GetProperty("file").GetString() ?? "";
+            if (!WindowsDirectoryTree.IsComponent(file))
+            {
+                throw new InvalidDataException("The workflow tool has an invalid package name.");
+            }
+            string path = Path.Combine(directory, file);
+            WslTestStorage.CheckPath(path);
+            using var input = File.OpenRead(path);
+            if (input.Length is < 4 or > 16 * 1024 * 1024
+                || Convert.ToHexString(SHA256.HashData(input)) != entry.GetProperty("sha256").GetString())
+            {
+                throw new InvalidDataException($"The workflow package '{file}' did not match its pinned SHA-256.");
+            }
+            input.Position = 0;
+            if (file.EndsWith(".apk", StringComparison.Ordinal))
+            {
+                WriteEntry(writer, file, input, executable: false);
+                continue;
+            }
+
+            using var zip = new ZipArchive(input);
+            var stylua = zip.GetEntry("stylua");
+            if (stylua is null || stylua.Length is < 4 or > 16 * 1024 * 1024)
+            {
+                throw new InvalidDataException("The workflow formatter binary is unavailable.");
+            }
+            using var binary = stylua.Open();
+            using var executable = new MemoryStream();
+            binary.CopyTo(executable);
+            executable.Position = 0;
+            WriteEntry(writer, "stylua", executable, executable: true);
+        }
+        foreach (string script in new[] { "attest.sh", "workflow.sh" })
+        {
+            using var content = new MemoryStream(Encoding.UTF8.GetBytes(ReadScript($"P205.{script}")));
+            WriteEntry(writer, script, content, executable: false);
+        }
     }
 
     internal async Task RunBusinessFixtureAsync(
@@ -190,7 +439,8 @@ internal sealed class WslTestLifecycle(
         }
         bool inject = egress.Inject != EgressFault.None || egress.NetworkFault is not null;
         bool online = egress.ProtectedWindowsPort.HasValue;
-        if (online && (inject || !egress.EnableDns || protectedPorts is null
+        var joint = egress.Joint;
+        if (online && (inject && joint is null || !egress.EnableDns || protectedPorts is null
             || egress.ProtectedWindowsPort is 0 || egress.ProtectedWindowsPort == protectedPorts.Wsl
             || egress.ProtectedWindowsPort == fixtureDestination.Port))
         {
@@ -200,7 +450,7 @@ internal sealed class WslTestLifecycle(
         {
             throw new SecurityException("Isolation acceptance requires the verified online control endpoints.");
         }
-        if (egress.Management is { } management && (!egress.CheckIsolation || management.ControllerPort != gateway.ControllerPort
+        if (egress.Management is { } management && (!egress.CheckIsolation && joint is null || management.ControllerPort != gateway.ControllerPort
             || management.GatewayPort != gateway.Port || management.SubscriptionPort == 0 || management.InstanceId == Guid.Empty))
         {
             throw new SecurityException("Management acceptance requires isolated fixtures and the current owned core ports.");
@@ -218,7 +468,14 @@ internal sealed class WslTestLifecycle(
         {
             throw new SecurityException("The host route probe requires an isolated online business and DNS fixture.");
         }
-        var (dnsMode, probePhase) = egress.HostRoute is not null ? ("host-route", "P1-18")
+        if (joint is not null && (!online || egress.CheckIsolation || egress.Management is null
+            || egress.NetworkFault is not { HoldDns: true } || egress.Inject != EgressFault.None
+            || joint.Directory.Kind != DirectoryFixtureKind.Sharing || joint.Directory.Coexistence is not null))
+        {
+            throw new SecurityException("Joint acceptance requires a verified directory grant and the guarded business, DNS and management fixtures.");
+        }
+        var (dnsMode, probePhase) = joint is not null ? ("joint", "P2-08")
+            : egress.HostRoute is not null ? ("host-route", "P1-18")
             : egress.ObserveResources is not null ? ("resources", "P1-17")
             : egress.Management is not null ? ("management", "P1-15")
             : egress.NetworkFault is { } networkFault ? (networkFault.HoldDns ? "dns-fault" : "dns-idle", "P1-16")
@@ -230,27 +487,50 @@ internal sealed class WslTestLifecycle(
             (_, _, _, true) => ("dns", "P1-11"),
             _ => ("tcp", "P1-10")
         };
-        var package = BuildBusinessPackage(egress.EnableDns, probePhase, isolationEndpoints, egress.Management, egress.HostRoute);
+        var package = BuildBusinessPackage(egress.EnableDns, probePhase, isolationEndpoints, egress.Management, egress.HostRoute,
+            joint?.Directory);
         string launcher = ReadLauncher();
         var receipt = await ClaimStoppedAsync();
         try
         {
             var challenge = Guid.NewGuid();
-            using var process = WslHost.StartGuard(name, launcher,
-                [resourceId.ToString("D"), receipt.Generation.ToString("N"), "business", .. package.Digests,
-                 package.Data.Length.ToString(CultureInfo.InvariantCulture), challenge.ToString("N"),
-                 (egress.ProtectedWindowsPort ?? fixtureDestination.Port).ToString(CultureInfo.InvariantCulture),
-                 (online ? protectedPorts!.Wsl : controlPort).ToString(CultureInfo.InvariantCulture), dnsMode,
-                 .. online ? [protectedPorts!.Lan.ToString(CultureInfo.InvariantCulture)] : Array.Empty<string>()]);
-            await WslBusinessSession.RunFixtureAsync(process, package.Data, resourceId, registrationId, receipt.Generation,
-                challenge, gateway, fixtureDestination, () =>
+            string[] arguments = [resourceId.ToString("D"), receipt.Generation.ToString("N"), "business", .. package.Digests[..4],
+                package.Data.Length.ToString(CultureInfo.InvariantCulture), challenge.ToString("N"),
+                (egress.ProtectedWindowsPort ?? fixtureDestination.Port).ToString(CultureInfo.InvariantCulture),
+                (online ? protectedPorts!.Wsl : controlPort).ToString(CultureInfo.InvariantCulture), dnsMode,
+                .. online ? [protectedPorts!.Lan.ToString(CultureInfo.InvariantCulture)] : Array.Empty<string>()];
+            void VerifyLaunch()
+            {
+                verifyOwnership();
+                if (ReadReceipt() != receipt)
                 {
-                    verifyOwnership();
-                    if (ReadReceipt() != receipt)
-                    {
-                        throw new SecurityException("The active WSL launch no longer matches the channel receipt.");
-                    }
-                }, cancellation, egress);
+                    throw new SecurityException("The active WSL launch no longer matches the channel receipt.");
+                }
+            }
+            Task RunSession(Process process, WslJointFileChannel? files = null) =>
+                WslBusinessSession.RunFixtureAsync(process, package.Data, resourceId, registrationId, receipt.Generation,
+                    challenge, gateway, fixtureDestination, VerifyLaunch, cancellation, egress, files);
+
+            if (joint is null)
+            {
+                using var process = WslHost.StartGuard(name, launcher, arguments);
+                await RunSession(process);
+            }
+            else
+            {
+                using var grants = new DirectoryGrants(joint.Directory.RecordDirectory, resourceId, registrationId);
+                await joint.Directory.Configure(grants, cancellation);
+                await VerifyShareRootAsync(grants, joint.Directory.ReadMountGrant(), cancellation);
+                VerifyLaunch();
+                using var process = WslHost.StartPrivateMountGuard(name, launcher,
+                    [.. arguments, joint.DisconnectShare ? "file" : "dns"]);
+                var fileChallenge = Guid.NewGuid();
+                using var backend = WslHost.StartGuard(name, ReadScript("P208.attach.sh"),
+                    resourceId.ToString("D"), receipt.Generation.ToString("N"), fileChallenge.ToString("N"),
+                    package.Digests[4], package.Digests[5]);
+                await RunJointChannelsAsync(backend, receipt.Generation, fileChallenge, grants, joint.Directory,
+                    VerifyLaunch, files => RunSession(process, files), cancellation);
+            }
         }
         finally
         {
@@ -258,8 +538,46 @@ internal sealed class WslTestLifecycle(
         }
     }
 
+    private async Task RunJointChannelsAsync(Process backend, Guid generation, Guid challenge, DirectoryGrants grants,
+        WslDirectoryFixture directory, Action verifyLaunch, Func<WslJointFileChannel, Task> runBusiness, CancellationToken cancellation)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        deadline.CancelAfter(TimeSpan.FromSeconds(55));
+        Task? closed = null;
+        Task Close() => closed ??= backend.StandardInput.BaseStream.DisposeAsync().AsTask();
+        var serve = WslDirectorySession.ServeMountedAsync(backend, resourceId, generation, challenge,
+            verifyLaunch, grants, directory, deadline.Token);
+        try
+        {
+            await runBusiness(new WslJointFileChannel(serve, Close));
+            await Close().WaitAsync(deadline.Token);
+            await serve.WaitAsync(deadline.Token);
+        }
+        catch
+        {
+            if (serve.IsFaulted)
+            {
+                Console.Error.WriteLine(serve.Exception!.GetBaseException().Message);
+            }
+            throw;
+        }
+        finally
+        {
+            await deadline.CancelAsync();
+            try { await Close().WaitAsync(TimeSpan.FromSeconds(4)); }
+            finally
+            {
+                if (!backend.HasExited)
+                {
+                    backend.Kill();
+                    await backend.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                }
+            }
+        }
+    }
+
     private Package BuildBusinessPackage(bool dns, string probePhase, string? isolationEndpoints, WslManagementProbe? management,
-        WslHostRouteProbe? hostRoute)
+        WslHostRouteProbe? hostRoute, WslDirectoryFixture? directory)
     {
         string previous = Path.Combine(repository, ".artifacts", "P1-04");
         string current = Path.Combine(repository, ".artifacts", "P1-10");
@@ -300,6 +618,22 @@ internal sealed class WslTestLifecycle(
                         new { index = 2, value = 0, valueTwo = 0, op = "SCMP_CMP_EQ" }
                     }
                 }));
+            }
+            if (directory is not null)
+            {
+                MountShare(root);
+                rules.Add(JsonNode.Parse("""
+                    {"names":["pread64"],"action":"SCMP_ACT_ALLOW"}
+                    """));
+                byte[] bytes = Encoding.ASCII.GetBytes($"{directory.ReadMountGrant():N}\n");
+                using var input = new MemoryStream(bytes);
+                WriteEntry(writer, "directory-inputs", input, executable: false);
+                digests =
+                [
+                    .. digests,
+                    WriteExecutable(writer, Path.Combine(repository, ".artifacts", "P2-03", "sharefs"), "sharefs"),
+                    Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()
+                ];
             }
             using var rendered = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(root));
             WriteEntry(writer, "config.template", rendered, executable: false);
@@ -425,9 +759,12 @@ internal sealed class WslTestLifecycle(
         typeof(WslTestLifecycle).Assembly.GetManifestResourceStream(name)
         ?? throw new InvalidDataException($"The bundled fixture resource '{name}' is unavailable.");
 
-    private static string ReadLauncher()
+    private static string ReadLauncher(bool project = false) =>
+        (project ? ReadScript("P201.storage.sh") + "\n" : "") + ReadScript("P104.launch.sh");
+
+    private static string ReadScript(string resource)
     {
-        using var reader = new StreamReader(OpenResource("P104.launch.sh"));
+        using var reader = new StreamReader(OpenResource(resource));
         return reader.ReadToEnd().ReplaceLineEndings("\n");
     }
 
