@@ -1,0 +1,64 @@
+P3-11 related regressions
+2026-12-06 Asia/Shanghai
+The Release build passed with 0 warnings and 0 errors. Both PowerShell entry scripts parsed successfully.
+The first persistence regression received an incomplete Firefox address. The fixture now separates address focus, text, and submit.
+The local diagnostics test switch was renamed to avoid shadowing the log variable used by the persistence and Claude fixtures.
+
+Real management pipe and protocol (Test-Host.ps1, 83 PASS records)
+PASS foreign diagnostics instance {"error":"forbidden"}
+PASS unverifiable diagnostics caller {"error":"forbidden"}
+PASS diagnostics do not accept an export destination {"error":"invalid_request"}
+PASS verified status round-trip, credentials and server excluded
+PASS bounded diagnostic history retains typed results in sequence
+PASS diagnostic wire and export exclude untrusted display data and export excludes instance ID
+PASS rejected foreign diagnostics reply
+PASS rejected diagnostics showing unverified online
+PASS rejected duplicate diagnostic sequence
+PASS rejected too many diagnostic events
+PASS rejected extra diagnostic field
+
+P3-02 status presentation (Test-Workbench.ps1, 17 PASS records)
+PASS offline {"EnvironmentValue":"运行中","NetworkValue":"离线","OperationValue":"待命"}
+PASS fresh verification {"NetworkValue":"在线"}
+
+P3-03 targeted lifecycle (Test-Workbench.ps1 -Lifecycle, 38 PASS records)
+PASS start refused while product resource is in use {"EnvironmentValue":"故障","NetworkValue":"故障","CommandNotice":"操作失败，请查看故障说明。","NetworkDetail":"产品资源被其他操作占用。操作结束后可恢复。"}
+PASS recovered from refused start and stayed offline {"EnvironmentValue":"运行中","CommandNotice":"环境已恢复，等待出口重新验证。","NetworkValue":"离线"}
+PASS independent WSL manager-recovered product-running=True tick=84 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS independent WSL guard-recovered product-running=True tick=108 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+
+P3-05 proxy egress (Test-Workbench.ps1 -Proxy, 30 PASS records)
+PASS a live TCP stream closed on DNS fault
+PASS business verification failure kept a healthy DNS from authorizing egress {"NetworkValue":"故障","NetworkDetail":"业务连通性验证失败。宿主已关闭业务出口。","ProxyNotice":"节点应用失败，业务出口已关闭。"}
+PASS UI Automation, host standard output and error did not expose synthetic credentials
+
+P3-07 isolated browser (Test-Workbench.ps1 -Browser, 29 PASS records)
+PASS no preview listener on Windows
+PASS browser profile was retained after closing and reopening
+PASS actual Firefox with proxy disabled could not reach the direct fixture target
+
+P3-08 synthetic Claude (Test-Workbench.ps1 -Claude, 26 PASS records)
+PASS official native CLI 2.1.332
+PASS new PTY retained the synthetic Linux-only profile
+PASS no fixture credential canary in management diagnostics
+
+P3-10 persistence (Test-Workbench.ps1 -Persistence, 66 PASS records)
+PASS new ordinary child read the same ext4 inode and file content
+PASS restarted offline Firefox read both retained profile values without rewriting them
+PASS trusted host restored the same Windows profile and revalidated only the active read-write grant
+PASS startup refused an unchanged path with a now-invalid ACL {"NetworkValue":"故障","NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。","EnvironmentValue":"故障"}
+
+P1-12 egress permit (Test-BusinessChannel.ps1 -Permit, 26 PASS records)
+PASS ConfigurationChanged closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS CoreExited closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS ChannelDisconnected closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS ControlLost closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS Unknown closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS five live faults, four explicit same-node recoveries, alternate used only by its positive control
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+
+Before/after workbench WSL registration, state and host settings snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+Release assembly SHA256
+CCCageWSL.Host.dll 1217D4B0C1A1E55E15B13261C46FFD155F9119333AE5CE01BE5FE3DFF851423F
+CCCageWSL.Management.dll 2F37997D1629AF2ED90C25BDC86079AEABBADA499C9E064BBF2DEEC4AF6387E4
+CCCageWSL.Workbench.dll 95A37EB7C0F492846FE670D90D78EE89FC2B7D5042380A4DD59E2280E4BA7D64

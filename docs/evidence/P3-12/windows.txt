@@ -1,0 +1,87 @@
+P3-12 Windows project workflow
+2026-12-06 Asia/Shanghai
+Source: Test-Workbench.ps1 -FullWorkflow, registered local WSL fixtures
+Claude session and network grants use synthetic local fixtures. Real sign-in was skipped.
+Desktop Runtime 10.0.15
+
+WORKFLOW Windows
+PASS initial trusted product state {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS selected the explicit read-write Windows original folder {"SelectedProject":"当前项目  Windows 原目录 · /share/files/main"}
+PASS selected project started with egress closed {"NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS opened the managed native terminal
+PASS terminal entered the selected project as UID/GID 20001
+PASS actual ordinary child kept zero effective capabilities, NoNewPrivs and seccomp
+PASS managed terminal edited the Windows original
+PASS managed terminal immediately read a Windows-side edit
+PASS the project ancestor could not expand a valid grant {"ProjectNotice":"宿主拒绝该项目或授权。请核对目录范围、当前权限及是否已有相同项目。"}
+PASS explicitly granted an additional directory as read-only {"ProjectNotice":"已单独授权附加目录。"}
+PASS read-only additional grant provided a positive read
+PASS the additional grant refused writes and the ungranted sibling was absent
+PASS revoked the additional directory while live {"ProjectNotice":"已撤销附加目录的访问权限。"}
+PASS revocation denied the existing handle, a new open and the mapped name
+PASS AT_START ordinary child checked TCP, DNS and direct access
+PASS installed native Claude Code version
+PASS native Claude CLI exited successfully
+PASS ordinary terminal served its project preview without access to the browser profile
+PASS Windows could not connect to the managed preview port
+PASS private display reported connected
+PASS actual Firefox opened the private development page while offline
+PASS only validated fixture nodes were listed {"ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。"}
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+PASS DNS success alone left the output verifying {"NetworkValue":"验证中"}
+PASS VERIFYING ordinary child checked TCP, DNS and direct access
+PASS hand-selected A passed business and DNS verification {"NodeValue":"节点 1","NetworkValue":"在线"}
+PASS ONLINE ordinary child checked TCP, DNS and direct access
+PASS independent WSL online tick=399 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS private callback refused incorrect state and code
+PASS isolated Firefox completed the local synthetic callback
+PASS synthetic Claude authorization returned success
+PASS ordinary CLI made an authenticated synthetic session request
+PASS synthetic Claude session returned success
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS closing Firefox kept the managed environment and terminal active {"NetworkValue":"在线","TerminalValue":"终端已连接","EnvironmentValue":"运行中"}
+PASS recorded the original shell identity
+PASS foreground child was working before the windows closed
+PASS closed the owned Windows Terminal tab
+PASS terminal ran in the background after its window closed {"TerminalValue":"终端会话在后台运行"}
+PASS independent WSL both-windows-closed tick=428 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new panel showed the original detached session and verified node {"TerminalAction":"接回终端","NetworkValue":"在线","NodeValue":"节点 1","TerminalValue":"终端会话在后台运行","EnvironmentValue":"运行中"}
+PASS replay contained 2 heartbeats from the original task while both windows were closed
+PASS Ctrl+C reached the original foreground child
+PASS reattachment reached the same shell PID, start tick and namespace
+PASS synthetic Claude session remained usable on the reconnected terminal
+PASS private display reported connected
+PASS preview page in reopened Firefox loaded the positive HTTPS image through A
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+P308_ROUTE Firefox=TLS+DNS CLI=CONNECT+DNS selected=A alternate=0 direct=0 WindowsCallback=refused
+PASS ordinary terminal started the held TCP probe
+PASS Windows observed one new live TCP stream through the hand-selected proxy
+PASS live DNS failure kept the selected label and closed the output {"NetworkValue":"故障","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。","NodeValue":"节点 1"}
+PASS managed child used the same held TCP stream
+PASS fault closed the established product TCP stream
+PASS OUTAGE ordinary child checked TCP, DNS and direct access
+PASS private development page stayed reachable while Firefox reported the external image denied
+PASS explicit retry stayed closed while DNS failed {"NetworkValue":"故障","ProxyNotice":"节点应用失败，业务出口已关闭。","NodeValue":"节点 1"}
+PASS REAPPLY ordinary child checked TCP, DNS and direct access
+PASS Windows observed closed A-side streams and no new business, browser, cold DNS or alternate traffic
+PASS independent WSL dns-fault tick=536 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS targeted stop retired the product environment {"NetworkValue":"离线","TerminalValue":"终端未运行","EnvironmentValue":"停止"}
+PASS product terminal exited and the generation receipt was released
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS redacted trusted diagnostics retained the live DNS failure and unsuccessful manual verification after stop
+PASS independent WSL stopped tick=546 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS restart returned a new offline product generation {"NetworkValue":"离线","TerminalValue":"终端未运行","EnvironmentValue":"运行中"}
+PASS restarted ordinary terminal read the persisted project
+PASS project preview file and protected synthetic Claude profile survived normal stop
+PASS the revoked grant stayed unavailable in the new terminal
+PASS Windows original project files and protected siblings retained their expected contents
+PASS RESTART ordinary child checked TCP, DNS and direct access
+PASS targeted stop retired the product environment {"NetworkValue":"离线","TerminalValue":"终端未运行","EnvironmentValue":"停止"}
+PASS product terminal exited and the generation receipt was released
+PASS independent WSL final-stop tick=571 held=1 TCP/UDP=4 DNS=4 product-hits=0
+Workbench proxy closed (DnsUnavailable).
+Workbench proxy closed (DnsUnavailable).
+PASS Windows workflow completed with all credential canaries excluded
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

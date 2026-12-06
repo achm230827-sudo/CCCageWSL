@@ -1,0 +1,95 @@
+# P3-04 本机终端验收
+2026-12-03 Asia/Shanghai
+
+# Windows native terminal, captured run (43 PASS)
+Desktop Runtime 10.0.15
+PASS independent WSL before-launch tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS stopped generation refused terminal admission
+PASS initial environment stopped {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS guarded product started {"NetworkValue":"离线","EnvironmentValue":"运行中","CommandNotice":"环境已启动。"}
+PASS wrong ticket closed dedicated terminal channel
+PASS owned native console reached Linux shell
+PASS second terminal refused while first attached
+PASS independent WSL first-terminal tick=30 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS UTF-8 input and output
+PASS real ordinary Linux user UID=20001 GID=20001
+PASS private assigned slave /dev/pts/0
+PASS terminal joined the verified product network
+PASS ordinary Linux child process
+PASS CapInh empty in Linux child
+PASS CapPrm empty in Linux child
+PASS CapEff empty in Linux child
+PASS CapBnd empty in Linux child
+PASS CapAmb empty in Linux child
+PASS child cannot gain privileges
+PASS child seccomp remains enforced
+PASS Linux terminal has no Windows shell entry
+PASS safe VT display output
+PASS guest OSC was discarded
+PASS initial viewport reached Linux rows=30 cols=120
+PASS resize updated Linux PTY rows=27 cols=115
+PASS foreground Linux job started
+PASS native Ctrl+C interrupted Linux foreground job status=130
+PASS independent WSL interactive tick=37 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS trusted Linux exit code reached panel {"CommandNotice":"终端已结束，退出状态 37。"}
+PASS new session after normal terminal exit
+PASS Linux status 125 remained a Linux result {"CommandNotice":"终端已结束，退出状态 125。"}
+PASS new session before client loss
+PASS Linux command live before client loss
+PASS independent WSL client-disconnected tick=55 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new session after lost client
+PASS lost terminal scope was retired
+PASS product stop closed attached terminal with native result 256 {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS independent WSL after-product-stop tick=71 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new guarded generation remained offline {"NetworkValue":"离线","EnvironmentValue":"运行中","CommandNotice":"环境已启动。"}
+PASS terminal attached before management host loss
+PASS management host loss closed the terminal with native result 256 {"HostLink":"宿主状态不可用","NetworkValue":"未知"}
+PASS independent WSL after-host-loss tick=91 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+# Windows native terminal, repeat run (43 PASS)
+Desktop Runtime 10.0.15
+PASS independent WSL before-launch tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS stopped generation refused terminal admission
+PASS initial environment stopped {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS guarded product started {"EnvironmentValue":"运行中","CommandNotice":"环境已启动。","NetworkValue":"离线"}
+PASS wrong ticket closed dedicated terminal channel
+PASS owned native console reached Linux shell
+PASS second terminal refused while first attached
+PASS independent WSL first-terminal tick=26 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS UTF-8 input and output
+PASS real ordinary Linux user UID=20001 GID=20001
+PASS private assigned slave /dev/pts/0
+PASS terminal joined the verified product network
+PASS ordinary Linux child process
+PASS CapInh empty in Linux child
+PASS CapPrm empty in Linux child
+PASS CapEff empty in Linux child
+PASS CapBnd empty in Linux child
+PASS CapAmb empty in Linux child
+PASS child cannot gain privileges
+PASS child seccomp remains enforced
+PASS Linux terminal has no Windows shell entry
+PASS safe VT display output
+PASS guest OSC was discarded
+PASS initial viewport reached Linux rows=30 cols=120
+PASS resize updated Linux PTY rows=27 cols=115
+PASS foreground Linux job started
+PASS native Ctrl+C interrupted Linux foreground job status=130
+PASS independent WSL interactive tick=33 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS trusted Linux exit code reached panel {"CommandNotice":"终端已结束，退出状态 37。"}
+PASS new session after normal terminal exit
+PASS Linux status 125 remained a Linux result {"CommandNotice":"终端已结束，退出状态 125。"}
+PASS new session before client loss
+PASS Linux command live before client loss
+PASS independent WSL client-disconnected tick=49 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new session after lost client
+PASS lost terminal scope was retired
+PASS product stop closed attached terminal with native result 256 {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS independent WSL after-product-stop tick=64 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new guarded generation remained offline {"EnvironmentValue":"运行中","CommandNotice":"环境已启动。","NetworkValue":"离线"}
+PASS terminal attached before management host loss
+PASS management host loss closed the terminal with native result 256 {"NetworkValue":"未知","HostLink":"宿主状态不可用"}
+PASS independent WSL after-host-loss tick=84 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+

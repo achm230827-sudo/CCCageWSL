@@ -3,7 +3,8 @@
 param([switch]$Offline, [switch]$Business, [switch]$BusinessDns, [switch]$Permit, [switch]$Online, [switch]$Isolation,
     [switch]$Management, [switch]$DnsFault, [switch]$Resources, [switch]$HostRoute, [switch]$ProjectStorage,
     [switch]$DirectoryAuthorization, [switch]$SharedDirectory, [switch]$SharedPathBoundary, [switch]$ProjectWorkflow,
-    [switch]$StorageRecovery, [switch]$Coexistence, [switch]$Joint)
+    [switch]$StorageRecovery, [switch]$Coexistence, [switch]$Joint, [switch]$Terminal, [switch]$WorkbenchProxy, [switch]$Browser,
+    [switch]$Claude)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -29,6 +30,38 @@ foreach ($program in 'gate', 'workload') {
     $source = Join-Path $repo "fixtures/p1-04/$program.c"
     $destination = Join-Path $cache $program
     & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -o $destination $source
+}
+
+if ($Terminal -or $WorkbenchProxy -or $Claude) {
+    $directory = Join-Path $repo '.artifacts/P3-04'
+    $null = [IO.Directory]::CreateDirectory($directory)
+    $source = Join-Path $repo 'fixtures/p3-04/broker.c'
+    & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -o (Join-Path $directory 'broker') $source
+}
+
+if ($WorkbenchProxy) {
+    $directory = Join-Path $repo '.artifacts/P3-05'
+    $null = [IO.Directory]::CreateDirectory($directory)
+    $source = Join-Path $repo 'fixtures/p3-05/probe.c'
+    & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -o (Join-Path $directory 'probe') $source
+}
+
+if ($Browser -or $Claude) {
+    $directory = Join-Path $repo '.artifacts/P3-07'
+    $null = [IO.Directory]::CreateDirectory($directory)
+    foreach ($program in 'session', 'preview') {
+        $source = Join-Path $repo "fixtures/p3-07/$program.c"
+        & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -o (Join-Path $directory $program) $source
+    }
+}
+
+if ($Claude) {
+    $directory = Join-Path $repo '.artifacts/P3-08'
+    $null = [IO.Directory]::CreateDirectory($directory)
+    foreach ($program in 'open', 'oauth-fixture') {
+        $source = Join-Path $repo "fixtures/p3-08/$program.c"
+        & $zig cc -target x86_64-linux-musl -static -std=c17 -O2 -Wall -Wextra -Werror -o (Join-Path $directory $program) $source
+    }
 }
 
 if ($ProjectStorage -or $StorageRecovery) {
@@ -86,7 +119,7 @@ if ($Offline) {
     & $zig cc @flags -o (Join-Path $offlineCache 'probe') $source
 }
 
-if ($Business -or $BusinessDns -or $Permit -or $Online -or $Isolation -or $Management -or $DnsFault -or $Resources -or $HostRoute -or $Joint) {
+if ($Business -or $BusinessDns -or $Permit -or $Online -or $Isolation -or $Management -or $DnsFault -or $Resources -or $HostRoute -or $Joint -or $WorkbenchProxy -or $Claude) {
     $businessCache = Join-Path $repo '.artifacts/P1-10'
     New-Item -ItemType Directory -Path $businessCache -Force | Out-Null
     foreach ($program in 'relay', 'probe') {

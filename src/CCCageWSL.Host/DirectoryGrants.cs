@@ -81,7 +81,8 @@ internal sealed partial class DirectoryGrants : IDisposable
         }
     }
 
-    public async Task<Grant> AuthorizeAsync(Guid id, string selection, DirectoryMode mode, CancellationToken cancellation)
+    public async Task<Grant> AuthorizeAsync(Guid id, string selection, DirectoryMode mode, CancellationToken cancellation,
+        bool verifyMode = false)
     {
         await policy.WaitAsync(cancellation);
         try
@@ -93,6 +94,7 @@ internal sealed partial class DirectoryGrants : IDisposable
                 throw new ArgumentException("An explicit directory mode and a new grant ID are required.");
             }
             using var root = WindowsDirectoryTree.Open(selection);
+            if (verifyMode) VerifyWorkbenchRoot(root, mode);
             var ancestry = root.Ids;
             if (state.Grants.Any(grant => grant.Active && (grant.Ancestry.Contains(ancestry[^1])
                 || ancestry.Contains(grant.Ancestry[^1]))))
@@ -101,6 +103,7 @@ internal sealed partial class DirectoryGrants : IDisposable
             }
             var grant = new Grant(id, root.PathName, ancestry, mode, true, checked(state.Revision + 1), owner.LogonSid.Value);
             Commit(state with { Revision = grant.Revision, Grants = [.. state.Grants, grant] });
+            workbenchVerified?.Add(id);
             return grant;
         }
         finally { policy.Release(); }

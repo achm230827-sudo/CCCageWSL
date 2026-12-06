@@ -1,0 +1,48 @@
+P3-11 local diagnostics and export acceptance
+2026-12-06 Asia/Shanghai
+Locked restore and Release build passed with 0 warnings and 0 errors. SDK 10.0.404.
+Source: Test-Workbench.ps1 -LocalDiagnostics, enrolled product and comparison WSL fixtures.
+The Start and proxy failures below are the expected product-lock and DNS faults.
+The saved UTF-8 report was checked by field and by synthetic credential canary.
+
+Desktop Runtime 10.0.15
+PASS independent WSL baseline tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS opened the panel with the product stopped {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS start refused by the held product lock {"NetworkDetail":"产品资源被其他操作占用。操作结束后可恢复。","EnvironmentValue":"故障","NetworkValue":"故障"}
+PASS independent WSL startup-failure tick=17 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS explicit recovery opened a fresh offline generation {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS imported the fixture subscription with an embedded canary {"ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。"}
+PASS business still pending during verification {"NetworkValue":"验证中"}
+PASS manual node verified DNS and business {"NodeValue":"节点 1","NetworkValue":"在线"}
+PASS the managed native terminal was ready
+PASS private display reported connected
+PASS synthetic Claude credentials exist in the managed profile
+PASS synthetic login completed
+PASS fixture proved that the managed login data were usable
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+P308_BROWSER_HANDOFF
+P308_ROUTE Firefox=TLS+DNS CLI=CONNECT+DNS selected=A alternate=0 direct=0 WindowsCallback=refused
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS the trusted host recorded the live DNS outage once while the panel was closed
+PASS managed child could not reach TCP, DNS or a direct fixture target after the DNS outage
+PASS independent WSL live-dns-fault tick=112 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS reopened panel showed the trusted cause {"NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。","NetworkValue":"故障"}
+PASS diagnostic snapshot showed the live fault
+PASS diagnostics named the DNS cause
+PASS diagnostics showed component versions
+PASS visible WPF history showed both the startup and DNS failure causes
+PASS manual reapplication failed DNS verification {"ProxyNotice":"节点应用失败，业务出口已关闭。","NetworkValue":"故障"}
+PASS normal stop cleared the current fault state {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS independent WSL stopped tick=132 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS diagnostic snapshot was offline after stop
+PASS refresh retained the eight host records across stop
+PASS export completed through the native Save dialog {"DiagnosticNotice":"脱敏诊断已导出。"}
+PASS exported JSON has exactly the allowed fields, versions, UTC timestamps and eight ordered diagnostic events
+PASS export retained the startup failure and network faults after a normal stop
+PASS no synthetic subscription URL, proxy credentials or Claude data in the export
+Workbench Start failed (IOException, ResourceBusy).
+Workbench proxy closed (DnsUnavailable).
+Workbench proxy closed (DnsUnavailable).
+PASS synthetic credential scan passed for WPF, diagnostic transport, JSON and host logs
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

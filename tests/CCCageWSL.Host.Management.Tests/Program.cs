@@ -7,6 +7,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using CCCageWSL.Management;
 
 [SupportedOSPlatform("windows")]
 internal static class Program
@@ -20,15 +21,28 @@ internal static class Program
 
     private static async Task<int> Main(string[] args)
     {
-        if (!OperatingSystem.IsWindows() || args is not [var dotnet, var hostAssembly])
+        if (!OperatingSystem.IsWindows())
         {
-            Console.Error.WriteLine("Run the host management tests with dotnet and host assembly paths on Windows.");
+            Console.Error.WriteLine("Run the management tests on Windows.");
             return 2;
         }
 
         try
         {
+            if (args is ["serve-workbench-fixture"])
+            {
+                await WorkbenchFixture.ServeAsync();
+                return 0;
+            }
+            if (args is not [var dotnet, var hostAssembly])
+            {
+                Console.Error.WriteLine("Run the host management tests with dotnet and host assembly paths.");
+                return 2;
+            }
+
             await RunTestsAsync(dotnet, hostAssembly);
+            WorkbenchFixture.CheckProtocol();
+            WorkbenchFixture.CheckDiagnostics();
             return 0;
         }
         catch (Exception error)
@@ -72,6 +86,56 @@ internal static class Program
             await AssertResponseAsync(pipeName, "unverifiable client identity", status, Forbidden,
                 TokenImpersonationLevel.Anonymous);
             await AssertResponseAsync(pipeName, "foreign instance", Request("status", Guid.NewGuid()), Forbidden);
+            await AssertResponseAsync(pipeName, "unverifiable workbench caller", Request(WorkbenchProtocol.Operation, instanceId),
+                Forbidden, TokenImpersonationLevel.Anonymous);
+            await AssertResponseAsync(pipeName, "foreign workbench instance",
+                Request(WorkbenchProtocol.Operation, Guid.NewGuid()), Forbidden);
+            await AssertResponseAsync(pipeName, "foreign diagnostics instance",
+                Request(WorkbenchDiagnosticsProtocol.Operation, Guid.NewGuid()), Forbidden);
+            await AssertResponseAsync(pipeName, "unverifiable diagnostics caller",
+                Request(WorkbenchDiagnosticsProtocol.Operation, instanceId), Forbidden, TokenImpersonationLevel.Anonymous);
+            await AssertResponseAsync(pipeName, "diagnostics do not accept an export destination",
+                $$"""{"operation":"workbench-diagnostics","instanceId":"{{instanceId:D}}","path":"fixture.json"}""", InvalidRequest);
+            await AssertResponseAsync(pipeName, "foreign terminal instance",
+                Request(TerminalProtocol.Operation, Guid.NewGuid()), Forbidden);
+            await AssertResponseAsync(pipeName, "unverifiable terminal caller",
+                Request(TerminalProtocol.Operation, instanceId), Forbidden, TokenImpersonationLevel.Anonymous);
+            await AssertResponseAsync(pipeName, "foreign browser instance",
+                Request(BrowserProtocol.Operation, Guid.NewGuid()), Forbidden);
+            await AssertResponseAsync(pipeName, "unverifiable browser caller",
+                Request(BrowserProtocol.Operation, instanceId), Forbidden, TokenImpersonationLevel.Anonymous);
+            const string syntheticAddress = "https://unapproved.p305.example/?token=synthetic";
+            await AssertResponseAsync(pipeName, "foreign subscription import instance",
+                WorkbenchProxyProtocol.EncodeImport(Guid.NewGuid(), syntheticAddress), Forbidden);
+            await AssertResponseAsync(pipeName, "unverifiable subscription import caller",
+                WorkbenchProxyProtocol.EncodeImport(instanceId, syntheticAddress), Forbidden, TokenImpersonationLevel.Anonymous);
+            await AssertResponseAsync(pipeName, "subscription import forbids extra target",
+                $$"""{"operation":"workbench-subscription-import","instanceId":"{{instanceId:D}}","url":"{{syntheticAddress}}","method":"POST"}""",
+                InvalidRequest);
+            await AssertResponseAsync(pipeName, "subscription refresh cannot supply a new address",
+                $$"""{"operation":"workbench-subscription-refresh","instanceId":"{{instanceId:D}}","url":"{{syntheticAddress}}"}""", InvalidRequest);
+            await AssertResponseAsync(pipeName, "proxy application requires a draft revision and a node number",
+                Request(WorkbenchProxyProtocol.OperationFor(WorkbenchProxyAction.Apply), instanceId), InvalidRequest);
+            await AssertResponseAsync(pipeName, "foreign project status instance",
+                Request(WorkbenchProjectProtocol.Status, Guid.NewGuid()), Forbidden);
+            await AssertResponseAsync(pipeName, "unverifiable project directory caller",
+                WorkbenchProjectProtocol.EncodeCommand(instanceId, WorkbenchProjectAction.SelectWindows, @"C:\fixture",
+                    WorkbenchDirectoryAccess.ReadOnly, Guid.Empty, Guid.Empty), Forbidden, TokenImpersonationLevel.Anonymous);
+            await AssertResponseAsync(pipeName, "additional grant requires the current project profile",
+                WorkbenchProjectProtocol.EncodeCommand(instanceId, WorkbenchProjectAction.AddDirectory, @"C:\fixture",
+                    WorkbenchDirectoryAccess.ReadWrite, Guid.Empty, Guid.Empty), InvalidRequest);
+            await AssertResponseAsync(pipeName, "primary grant requires an explicit access mode",
+                WorkbenchProjectProtocol.EncodeCommand(instanceId, WorkbenchProjectAction.SelectWindows, @"C:\fixture",
+                    null, Guid.Empty, Guid.Empty), InvalidRequest);
+            foreach (WorkbenchAction action in Enum.GetValues<WorkbenchAction>())
+            {
+                string command = WorkbenchProtocol.OperationFor(action);
+                await AssertResponseAsync(pipeName, $"foreign {command}", Request(command, Guid.NewGuid()), Forbidden);
+                await AssertResponseAsync(pipeName, $"unverifiable {command}", Request(command, instanceId), Forbidden,
+                    TokenImpersonationLevel.Anonymous);
+                string extraTarget = $$"""{"operation":"{{command}}","instanceId":"{{instanceId:D}}","distribution":"foreign"}""";
+                await AssertResponseAsync(pipeName, $"extra target {command}", extraTarget, InvalidRequest);
+            }
 
             foreach (string operation in new[]
             {

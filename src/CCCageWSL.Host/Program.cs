@@ -33,6 +33,16 @@ if (OperatingSystem.IsWindows()
     return await WslTestDistribution.RunAsync("start", check);
 }
 
+if (OperatingSystem.IsWindows() && args is ["test-wsl", "browser-prepare"])
+{
+    return await WslTestDistribution.PrepareBrowserAsync();
+}
+
+if (OperatingSystem.IsWindows() && args is ["test-wsl", "claude-prepare"])
+{
+    return await WslTestDistribution.PrepareClaudeAsync();
+}
+
 if (OperatingSystem.IsWindows() && args is ["test-wsl", "start-offline", "namespace"])
 {
     return await WslTestDistribution.RunAsync("start-offline", "namespace");

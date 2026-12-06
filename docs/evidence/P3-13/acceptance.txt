@@ -1,0 +1,156 @@
+P3-13 G3 local supplemental acceptance
+2026-12-06 Asia/Shanghai
+Locked restore and Release build passed with 0 warnings and 0 errors.
+Windows 10 22H2 build 10.0.19045.6456, WSL 3.0.5.0, kernel 6.18.58.1-1
+.NET SDK 10.0.404, Microsoft.WindowsDesktop.App 10.0.15
+Pinned fixtures from P3-12: Alpine 3.24.4, runc 1.5.3, Zig 0.15.2, Mihomo 1.19.34, Firefox 160.0-r0, TigerVNC 1.16.2-r0, Claude Code 2.1.332
+Reused P3-12 Linux (61 PASS) and Windows (70 PASS) workflows and their 9 specialist regressions.
+Claude coverage used the offline native CLI handoff and synthetic local sign-in. Real sign-in was skipped.
+
+Release SHA-256 (the first three match P3-12/regressions.txt)
+CCCageWSL.Host.dll 1217D4B0C1A1E55E15B13261C46FFD155F9119333AE5CE01BE5FE3DFF851423F
+CCCageWSL.Workbench.dll 95A37EB7C0F492846FE670D90D78EE89FC2B7D5042380A4DD59E2280E4BA7D64
+CCCageWSL.Host.ProxyConfig.Tests.dll CA3C520399E25E9ECA1D737FB0498EE04343CA645822DDF46E23C7FCE4A67180
+CCCageWSL.Terminal.dll 163F5FADFBB31EF8AD1A7518722F24EF6270F91C1B27DE780D8900A1C1FE95BD
+CCCageWSL.Management.dll 2F37997D1629AF2ED90C25BDC86079AEABBADA499C9E064BBF2DEEC4AF6387E4
+
+Trusted panel status (Test-Workbench.ps1, 17 PASS records)
+PASS unattached startup {"HostLink":"宿主未连接","NetworkValue":"未知"}
+PASS production host {"HostLink":"宿主已连接","EnvironmentValue":"停止","NetworkValue":"离线","NodeValue":"未选择","OperationValue":"待命"}
+PASS panel closes independently
+PASS different server process {"HostLink":"宿主状态不可用","NetworkValue":"未知"}
+PASS stopped {"EnvironmentValue":"停止","NetworkValue":"离线","OperationValue":"待命"}
+PASS starting {"EnvironmentValue":"启动中","NetworkValue":"离线","OperationValue":"启动环境"}
+PASS verifying {"EnvironmentValue":"运行中","NetworkValue":"验证中","OperationValue":"验证出口"}
+PASS online {"EnvironmentValue":"运行中","NetworkValue":"在线","OperationValue":"待命","NodeValue":"测试节点 A","NodeProtocol":"Shadowsocks"}
+PASS offline {"EnvironmentValue":"运行中","NetworkValue":"离线","OperationValue":"待命"}
+PASS fault {"EnvironmentValue":"运行中","NetworkValue":"故障","OperationValue":"需要处理","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。"}
+PASS recovering {"EnvironmentValue":"运行中","NetworkValue":"验证中","OperationValue":"验证出口"}
+PASS environment-fault {"EnvironmentValue":"故障","NetworkValue":"故障","OperationValue":"需要处理","NodeValue":"未知"}
+PASS fresh verification {"NetworkValue":"在线"}
+PASS online snapshot expired {"NetworkValue":"未知","OperationValue":"等待宿主状态"}
+PASS fresh response after timeout {"NetworkValue":"在线"}
+PASS management process exited {"HostLink":"宿主状态不可用","NetworkValue":"未知","EnvironmentValue":"未知","NodeValue":"未知"}
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+Scoped lifecycle and recovery (Test-Workbench.ps1 -Lifecycle, 38 PASS records)
+PASS start refused while product resource is in use {"EnvironmentValue":"故障","NetworkValue":"故障","CommandNotice":"操作失败，请查看故障说明。","NetworkDetail":"产品资源被其他操作占用。操作结束后可恢复。"}
+PASS recovered from refused start and stayed offline {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS repeat recovery when healthy {"CommandNotice":"当前没有需要恢复的故障。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS repeat start {"CommandNotice":"环境已在运行。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS repeat start kept the same generation
+PASS repeat stop {"CommandNotice":"环境已经停止。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS host reported busy for start
+PASS independent WSL normal-start product-running=True tick=63 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS management host loss {"NetworkValue":"未知","HostLink":"宿主状态不可用"}
+PASS independent WSL manager-lost product-running=True tick=68 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS running generation has no verified attachment after host restart {"EnvironmentValue":"故障","NetworkDetail":"宿主无法确认受管环境及出口状态。","NetworkValue":"故障"}
+PASS verified cleanup and recovery of a still-running generation {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS external loss of product guard {"EnvironmentValue":"故障","NetworkDetail":"受管会话失联。请恢复环境并重新验证。","NetworkValue":"故障"}
+PASS independent WSL guard-lost product-running=False tick=94 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS fault requires explicit recovery {"CommandNotice":"环境需要通过恢复操作重新核验。","EnvironmentValue":"故障"}
+PASS new generation after guard loss stayed offline {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS guard recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS Windows source unchanged and product receipt released
+PASS independent WSL after-export product-running=False tick=119 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+Native terminal, identity and connection loss (Test-Workbench.ps1 -Terminal, 44 PASS records)
+PASS stopped generation refused terminal admission
+PASS wrong ticket closed dedicated terminal channel
+PASS owned native console reached Linux shell
+PASS second terminal refused while first attached
+PASS UTF-8 input and output
+PASS real ordinary Linux user UID=20001 GID=20001
+PASS private assigned slave /dev/pts/0
+PASS terminal joined the verified product network
+PASS ordinary Linux child process
+PASS CapEff empty in Linux child
+PASS child cannot gain privileges
+PASS child seccomp remains enforced
+PASS Linux terminal has no Windows shell entry
+PASS guest OSC was discarded
+PASS initial viewport reached Linux rows=30 cols=120
+PASS resize updated Linux PTY rows=27 cols=115
+PASS native Ctrl+C interrupted Linux foreground job status=130
+PASS independent WSL interactive tick=33 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS trusted Linux exit code reached panel {"TerminalValue":"终端已结束，退出状态 37。"}
+PASS Linux status 125 remained a Linux result {"TerminalValue":"终端已结束，退出状态 125。"}
+PASS abrupt viewer loss detached its managed PTY {"TerminalValue":"终端会话在后台运行"}
+PASS reopened terminal replayed the active Linux session
+PASS abrupt viewer loss preserved the original private scope
+PASS product stop closed attached terminal with native result 256 {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS management host loss closed the terminal with native result 256 {"HostLink":"宿主状态不可用","NetworkValue":"未知"}
+PASS independent WSL after-host-loss tick=94 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+Stop and read-back with both project modes (Test-Workbench.ps1 -Persistence, 66 PASS records)
+PASS ordinary child saved a unique file in the ext4 project
+PASS window close left the product and original PTY running {"EnvironmentValue":"运行中","TerminalValue":"终端会话在后台运行"}
+PASS reopening the terminal used the original shell state
+PASS synthetic callback persisted protected Claude data
+PASS actual Firefox saved synthetic local storage and a persistent cookie
+PASS normal stop closed Firefox gracefully and released the private display
+PASS persisted Linux project configuration digest unchanged
+PASS Linux restarted with egress closed {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS persisted Linux project configuration digest unchanged
+PASS new ordinary child read the same ext4 inode and file content
+PASS restarted offline Firefox read both retained profile values without rewriting them
+PASS new terminal reused synthetic Claude data with original permissions
+PASS retained synthetic Claude session completed a fixture request
+PASS ordinary child edited the authorized Windows original
+PASS positive control read the additional original before revoke
+PASS revoked the additional directory {"ProjectNotice":"已撤销附加目录的访问权限。"}
+PASS both Windows originals survived normal stop byte for byte
+PASS independent WSL windows-stopped tick=224 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS Windows restarted with egress closed {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS trusted host restored the same Windows profile and revalidated only the active read-write grant
+PASS restarted terminal read the same original and could not open the revoked directory
+PASS Windows edit immediately reached the same restarted terminal
+PASS startup refused an unchanged path with a now-invalid ACL {"EnvironmentValue":"故障","NetworkValue":"故障","NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。"}
+PASS independent WSL windows-acl-refused tick=253 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS startup recovered after the owned fixture ACL was restored {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS independent WSL final-stop tick=278 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS synthetic credential canaries absent from terminal, panel and management output
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+Windows edit and managed project commands (Test-WslDirectoryAuthorization.ps1 -ProjectWorkflow, 3 PASS records)
+PASS Windows view and save, managed build, test, format and Git hooks
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+Non-loopback Windows IPv4 and IPv6 (Test-BusinessChannel.ps1 -HostRoute, 3 PASS records)
+PASS gateway opened=1 denied=8 toPeer=131072 fromPeer=131080
+PASS business DNS replies=4
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+
+Offline browser viewer and authentication opener (Test-Workbench.ps1 -GateBoundaries, 21 PASS records)
+PASS independent WSL before-start tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS trusted stopped state before browser admission {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS a stopped product issued neither a browser pipe nor a ticket
+PASS selected a dedicated synthetic project {"SelectedProject":"当前项目  Linux · <fixture-project> · /project"}
+PASS valid running generation remained offline {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS pending admission was exclusive and a wrong ticket received no display bytes
+PASS a fresh browser pipe refused the old ticket and the rejected pipe was retired
+PASS native terminal was available for the offline opener checks
+PASS private display reported connected
+PASS the actual WPF viewer received the verified private display and remained exclusive
+PASS authorization opener rejected a local file URL
+PASS authorization opener rejected an unapproved authority
+PASS authorization opener rejected a non-loopback callback
+PASS authorization opener rejected the reserved proxy port as a callback
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+PASS the rejected URLs caused no browser handoff and no upstream DNS or business request
+PASS independent WSL display-and-auth-refusals tick=76 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS trusted stop left the environment offline {"NetworkValue":"离线","TerminalValue":"终端未运行","EnvironmentValue":"停止"}
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS targeted stop closed Firefox, reaped the private display and refused a new viewer
+PASS independent WSL after-stop tick=87 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS host output passed the synthetic credential scan
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+End-of-review read-only verification
+WSL 2 default Debian remained Stopped. Both enrolled test distributions were Stopped.
+Product and independent control active receipts were absent.
+Local fixture logs were filtered to statuses, counters and digests. Synthetic project identifiers were replaced with fixture aliases.

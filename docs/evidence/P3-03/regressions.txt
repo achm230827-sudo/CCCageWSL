@@ -1,0 +1,102 @@
+# Host and status protocol (55 PASS lines)
+PASS default startup (exit 0)
+PASS status command (exit 0)
+PASS unsupported command (exit 2)
+PASS extra argument (exit 2)
+PASS arbitrary fetch has no CLI entry (exit 2)
+PASS arbitrary lookup has no CLI entry (exit 2)
+PASS authorized status {"status":"offline"}
+PASS Windows pipe ACL permits only the logon SID and denies NETWORK
+PASS Windows anonymous token denied at pipe open
+PASS unverifiable client identity {"error":"forbidden"}
+PASS foreign instance {"error":"forbidden"}
+PASS unverifiable workbench caller {"error":"forbidden"}
+PASS foreign workbench instance {"error":"forbidden"}
+PASS foreign workbench-start {"error":"forbidden"}
+PASS unverifiable workbench-start {"error":"forbidden"}
+PASS extra target workbench-start {"error":"invalid_request"}
+PASS foreign workbench-stop {"error":"forbidden"}
+PASS unverifiable workbench-stop {"error":"forbidden"}
+PASS extra target workbench-stop {"error":"invalid_request"}
+PASS foreign workbench-recover {"error":"forbidden"}
+PASS unverifiable workbench-recover {"error":"forbidden"}
+PASS extra target workbench-recover {"error":"invalid_request"}
+PASS execute-windows-command {"error":"forbidden"}
+PASS set-egress-policy {"error":"forbidden"}
+PASS read-proxy-credentials {"error":"forbidden"}
+PASS fetch-subscription {"error":"forbidden"}
+PASS resolve-selected-node {"error":"forbidden"}
+PASS resolve-business-dns {"error":"forbidden"}
+PASS arbitrary bootstrap URL {"error":"invalid_request"}
+PASS arbitrary bootstrap name {"error":"invalid_request"}
+PASS missing parameter {"error":"invalid_request"}
+PASS extra identity parameter {"error":"invalid_request"}
+PASS duplicate operation {"error":"invalid_request"}
+PASS non-string instance ID {"error":"invalid_request"}
+PASS invalid instance ID {"error":"invalid_request"}
+PASS empty instance ID {"error":"invalid_request"}
+PASS padded instance ID {"error":"invalid_request"}
+PASS malformed JSON {"error":"invalid_request"}
+PASS trailing JSON {"error":"invalid_request"}
+PASS invalid Unicode escape {"error":"invalid_request"}
+PASS oversized message {"error":"invalid_request"}
+PASS unverifiable caller with arbitrary bootstrap URL {"error":"forbidden"}
+PASS invalid UTF-8 {"error":"invalid_request"}
+PASS maximum size message {"status":"offline"}
+PASS idle connection closed at the server deadline
+PASS authorized status after denials and timeout {"status":"offline"}
+PASS verified status round-trip, credentials and server excluded
+PASS rejected online without verification
+PASS rejected online without a selected node
+PASS rejected stopped environment marked online
+PASS rejected foreign status response
+PASS rejected unsupported network state
+PASS rejected missing verification flag
+PASS rejected duplicate verification flag
+PASS rejected truncated snapshot
+
+# P3-02 window states (17 PASS lines)
+PASS unattached startup {"HostLink":"宿主未连接","NetworkValue":"未知"}
+PASS production host {"HostLink":"宿主已连接","EnvironmentValue":"停止","NetworkValue":"离线","NodeValue":"未选择","OperationValue":"待命"}
+PASS panel closes independently
+PASS different server process {"HostLink":"宿主状态不可用","NetworkValue":"未知"}
+PASS stopped {"EnvironmentValue":"停止","NetworkValue":"离线","OperationValue":"待命"}
+PASS starting {"EnvironmentValue":"启动中","NetworkValue":"离线","OperationValue":"启动环境"}
+PASS verifying {"EnvironmentValue":"运行中","NetworkValue":"验证中","OperationValue":"验证出口"}
+PASS online {"EnvironmentValue":"运行中","NetworkValue":"在线","OperationValue":"待命","NodeValue":"测试节点 A","NodeProtocol":"Shadowsocks"}
+PASS offline {"EnvironmentValue":"运行中","NetworkValue":"离线","OperationValue":"待命"}
+PASS fault {"EnvironmentValue":"运行中","NetworkValue":"故障","OperationValue":"需要处理","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。"}
+PASS recovering {"EnvironmentValue":"运行中","NetworkValue":"验证中","OperationValue":"验证出口"}
+PASS environment-fault {"EnvironmentValue":"故障","NetworkValue":"故障","OperationValue":"需要处理","NodeValue":"未知"}
+PASS fresh verification {"NetworkValue":"在线"}
+PASS online snapshot expired {"NetworkValue":"未知","OperationValue":"等待宿主状态"}
+PASS fresh response after timeout {"NetworkValue":"在线"}
+PASS management process exited {"HostLink":"宿主状态不可用","NetworkValue":"未知","EnvironmentValue":"未知","NodeValue":"未知"}
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+# P1-04 trusted lifecycle (9 PASS lines)
+PASS test-wsl stop unregistered-target denied (exit 2)
+PASS test-wsl start namespace denied (exit 1)
+PASS test-wsl start identity denied (exit 1)
+PASS test-wsl start handles denied (exit 1)
+PASS test-wsl start channels denied (exit 1)
+PASS test-wsl start denied (exit 1)
+PASS test-wsl stop denied (exit 1)
+PASS wrong generation left the verified workload running
+PASS guarded start, targeted stop and repeat
+
+# P1-05 offline and independent WSL (3 PASS lines)
+OFFLINE_PROBE workload=8:EPERM child=8:EPERM
+OFFLINE_PROBE workload=8:EPERM child=8:EPERM
+PASS isolation preparation refused before workload (exit 1)
+PASS host registry=9588E68737DB9E169B2ABC13F8418242F02A2ECCB931C8A0CF7044A4D4CCF7AB wslconfig=absent other-registrations=1
+PASS offline business, DNS and scoped lifecycle
+
+# P2-06 storage and sharing recovery (6 PASS lines)
+PASS retained project and both configuration objects after targeted restart
+PASS explicit empty project and empty tar
+PASS Windows share stopped, validated on restart and kept revoked grants closed
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS project storage persistence and explicit archive targets
+PASS both storage modes recovered through targeted lifecycle and explicit archive targets
+

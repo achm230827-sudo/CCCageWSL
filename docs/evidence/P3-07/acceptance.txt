@@ -1,0 +1,43 @@
+P3-07 | 2026-12-04 Asia/Shanghai | WPF、私有 Firefox 和两份本机 WSL 夹具
+
+Desktop Runtime 10.0.15
+PASS independent WSL baseline held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS offline before browser launch {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS guarded environment ready {"NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS private display reported connected
+PASS opened a managed development terminal
+PASS managed terminal served a private preview with no browser profile mount
+PASS no preview listener on Windows
+PASS independent WSL preview held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS browser rendered the same-generation development preview while offline
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+PASS offline Firefox navigation produced no fixture business traffic
+PASS imported the local synthetic proxy subscription {"ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。"}
+PASS manual A was online after business and DNS checks {"NetworkValue":"在线"}
+PASS browser rendered the HTTPS fixture
+PASS both Firefox HTTPS origins and both DNS names used only manually selected A
+PASS independent WSL online held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS DNS failure revoked the verified egress {"NetworkValue":"故障"}
+PASS browser requests after DNS failure produced no fallback traffic
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS viewer close gracefully exited Firefox and reaped its process and display scope
+PASS browser window did not stop the guarded environment {"EnvironmentValue":"运行中"}
+PASS private display reported connected
+PASS browser profile was retained after closing and reopening
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS viewer close gracefully exited Firefox and reaped its process and display scope
+PASS private display reported connected
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+PASS actual Firefox with proxy disabled could not reach the direct fixture target
+PASS independent WSL after-fault held=1 TCP/UDP=4 DNS=4 product-hits=0
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS viewer close gracefully exited Firefox and reaped its process and display scope
+PASS targeted shutdown after closing browser {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS independent WSL stopped held=1 TCP/UDP=4 DNS=4 product-hits=0
+Workbench proxy closed (DnsUnavailable).
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

@@ -281,7 +281,7 @@ internal static class WslBusinessSession
         }
     }
 
-    private static async Task PulseAsync(EgressPolicy policy, CancellationToken cancellation)
+    internal static async Task PulseAsync(EgressPolicy policy, CancellationToken cancellation)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
         try

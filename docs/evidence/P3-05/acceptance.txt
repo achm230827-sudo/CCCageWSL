@@ -1,0 +1,79 @@
+# P3-05 本机验收
+2026-12-03 Asia/Shanghai
+
+# 本机验收与窗口留档
+Desktop Runtime 10.0.15
+PASS independent WSL baseline held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS stopped with subscription controls {"ProxyNotice":"输入 HTTPS 订阅地址后导入。","NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS HTTPS import validated two entries and skipped one {"ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。","NetworkValue":"离线"}
+PASS picker labels only show validated ordinal and protocol
+PASS new product generation remained offline {"NetworkValue":"离线","NodeValue":"未选择","EnvironmentValue":"运行中"}
+PASS ordinary child denied TCP, DNS and direct route before manual selection
+PASS DNS alone did not display online while verification was held {"ProxyNotice":"正在应用手选节点并验证业务与 DNS。","NetworkValue":"验证中"}
+PASS ordinary child still denied TCP, DNS and direct route during verification
+PASS independent WSL verifying held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS manual selection A reached online after both validations {"ProxyNotice":"应用完成。当前出口以宿主状态为准。","NetworkValue":"在线","NodeValue":"节点 1"}
+PASS ordinary child TCP and DNS reached A only, direct route failed
+PASS independent WSL online-a held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS a live DNS failure closed the output and retained the manual label {"NetworkValue":"故障","NodeValue":"节点 1","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。"}
+PASS a live TCP stream closed on DNS fault
+PASS independent WSL dns-fault held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS DNS verification failure prevented another online admission {"ProxyNotice":"节点应用失败，业务出口已关闭。","NetworkValue":"故障","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。"}
+PASS business verification failure kept a healthy DNS from authorizing egress {"ProxyNotice":"节点应用失败，业务出口已关闭。","NetworkValue":"故障","NetworkDetail":"业务连通性验证失败。宿主已关闭业务出口。"}
+PASS failed verification kept the terminal offline and never activated B
+PASS explicit update fetched and validated a new draft without enabling business {"ProxyNotice":"已校验 2 个节点，跳过 0 个。按订阅序号显示。","NetworkValue":"故障","NodeValue":"节点 1"}
+PASS stale catalog selection refused and refresh did not select B
+PASS only explicit selection of B brought the updated draft online {"ProxyNotice":"应用完成。当前出口以宿主状态为准。","NetworkValue":"在线","NodeValue":"节点 2"}
+PASS ordinary child TCP and DNS reached B after manual application, direct route failed
+PASS independent WSL online-b held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS an unsupported update closed the active business permission {"ProxyNotice":"订阅中没有可用的受支持节点，业务出口已关闭。","NetworkValue":"故障"}
+PASS rejected draft cleared the picker and kept the approved update action
+PASS only approved TLS import and update requests, all test upstream flows closed
+PASS targeted stop remained offline {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS independent WSL stopped held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS UI Automation, host standard output and error did not expose synthetic credentials
+Workbench proxy closed (DnsUnavailable).
+Workbench proxy closed (DnsUnavailable).
+Workbench proxy closed (BusinessUnavailable).
+Workbench subscription Refresh failed (NoSupportedNodes).
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+# 同构建复测
+Desktop Runtime 10.0.15
+PASS independent WSL baseline held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS stopped with subscription controls {"ProxyNotice":"输入 HTTPS 订阅地址后导入。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS HTTPS import validated two entries and skipped one {"NetworkValue":"离线","ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。"}
+PASS picker labels only show validated ordinal and protocol
+PASS new product generation remained offline {"NodeValue":"未选择","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS ordinary child denied TCP, DNS and direct route before manual selection
+PASS DNS alone did not display online while verification was held {"NetworkValue":"验证中","ProxyNotice":"正在应用手选节点并验证业务与 DNS。"}
+PASS ordinary child still denied TCP, DNS and direct route during verification
+PASS independent WSL verifying held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS manual selection A reached online after both validations {"ProxyNotice":"应用完成。当前出口以宿主状态为准。","NodeValue":"节点 1","NetworkValue":"在线"}
+PASS ordinary child TCP and DNS reached A only, direct route failed
+PASS independent WSL online-a held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS a live DNS failure closed the output and retained the manual label {"NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。","NodeValue":"节点 1","NetworkValue":"故障"}
+PASS a live TCP stream closed on DNS fault
+PASS independent WSL dns-fault held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS DNS verification failure prevented another online admission {"ProxyNotice":"节点应用失败，业务出口已关闭。","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。","NetworkValue":"故障"}
+PASS business verification failure kept a healthy DNS from authorizing egress {"ProxyNotice":"节点应用失败，业务出口已关闭。","NetworkDetail":"业务连通性验证失败。宿主已关闭业务出口。","NetworkValue":"故障"}
+PASS failed verification kept the terminal offline and never activated B
+PASS explicit update fetched and validated a new draft without enabling business {"ProxyNotice":"已校验 2 个节点，跳过 0 个。按订阅序号显示。","NodeValue":"节点 1","NetworkValue":"故障"}
+PASS stale catalog selection refused and refresh did not select B
+PASS only explicit selection of B brought the updated draft online {"ProxyNotice":"应用完成。当前出口以宿主状态为准。","NodeValue":"节点 2","NetworkValue":"在线"}
+PASS ordinary child TCP and DNS reached B after manual application, direct route failed
+PASS independent WSL online-b held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS an unsupported update closed the active business permission {"NetworkValue":"故障","ProxyNotice":"订阅中没有可用的受支持节点，业务出口已关闭。"}
+PASS rejected draft cleared the picker and kept the approved update action
+PASS only approved TLS import and update requests, all test upstream flows closed
+PASS targeted stop remained offline {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS independent WSL stopped held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS UI Automation, host standard output and error did not expose synthetic credentials
+Workbench proxy closed (DnsUnavailable).
+Workbench proxy closed (DnsUnavailable).
+Workbench proxy closed (BusinessUnavailable).
+Workbench subscription Refresh failed (NoSupportedNodes).
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+

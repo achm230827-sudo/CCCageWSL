@@ -17,6 +17,7 @@
 #include <sys/time.h>
 
 #include "io.h"
+#include "http-connect.h"
 #include "service.h"
 
 enum { OPEN = 1, DATA = 2, FIN = 3, ACCEPTED = 4, DENIED = 5, DNS_QUERY = 6, DNS_REPLY = 7, BEGIN = 8,
@@ -207,14 +208,18 @@ static bool set_timeouts(int client)
         && setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout)) == 0;
 }
 
-static enum result handle_client(int client, int udp_dns)
+static enum result handle_client(int client, int udp_dns, bool workbench)
 {
     if (!set_timeouts(client)) {
         return BROKEN;
     }
     unsigned char target[258], kind, body[BLOCK];
-    size_t length = socks_target(client, target, udp_dns >= 0);
+    unsigned char first;
+    if (recv(client, &first, 1, MSG_PEEK) != 1) return KEEP_LISTENING;
+    bool http = workbench && first == 'C';
+    size_t length = http ? http_connect_target(client, target) : socks_target(client, target, udp_dns >= 0);
     if (length == 0) {
+        if (http) (void)http_connect_reply(client, false);
         return KEEP_LISTENING;
     }
     if (send_frame(OPEN, target, length) != 0) {
@@ -227,7 +232,8 @@ static enum result handle_client(int client, int udp_dns)
     if (received < 0 || length != 0 || (kind != ACCEPTED && kind != DENIED)) {
         return BROKEN;
     }
-    if (socks_reply(client, kind == ACCEPTED ? 0 : 2) != 0) {
+    int reply = http ? http_connect_reply(client, kind == ACCEPTED) : socks_reply(client, kind == ACCEPTED ? 0 : 2);
+    if (reply != 0) {
         return kind == ACCEPTED ? BROKEN : KEEP_LISTENING;
     }
     return kind == ACCEPTED ? transfer(client, udp_dns) : KEEP_LISTENING;
@@ -321,7 +327,7 @@ static enum result handle_directory(int client)
     return KEEP_LISTENING;
 }
 
-static enum result serve(int listener, int udp_dns, int tcp_dns, bool directory)
+static enum result serve(int listener, int udp_dns, int tcp_dns, bool directory, bool workbench)
 {
     for (;;) {
         struct pollfd inputs[] = {
@@ -350,7 +356,7 @@ static enum result serve(int listener, int udp_dns, int tcp_dns, bool directory)
             if (directory) {
                 result = handle_directory(client);
             } else {
-                result = dns_tcp ? handle_dns_tcp(client) : handle_client(client, udp_dns);
+                result = dns_tcp ? handle_dns_tcp(client) : handle_client(client, udp_dns, workbench);
             }
             close(client);
         }
@@ -360,13 +366,15 @@ static enum result serve(int listener, int udp_dns, int tcp_dns, bool directory)
     }
 }
 
-static int bind_local(unsigned short port, int type)
+static int bind_local(unsigned short port, int type, bool reuse_address)
 {
     const struct sockaddr_in local = {
         .sin_family = AF_INET, .sin_port = htons(port), .sin_addr = {.s_addr = htonl(INADDR_LOOPBACK)}
     };
     int fd = socket(AF_INET, type | SOCK_CLOEXEC, 0);
-    if (fd >= 0 && bind(fd, (const struct sockaddr *)&local, sizeof(local)) != 0) {
+    const int reuse = 1;
+    if (fd >= 0 && ((reuse_address && setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) != 0)
+                    || bind(fd, (const struct sockaddr *)&local, sizeof(local)) != 0)) {
         close(fd);
         return -1;
     }
@@ -377,7 +385,8 @@ int main(int argc, char **argv)
 {
     struct stat in, out;
     bool directory = argc == 6 && strcmp(argv[5], "directory") == 0;
-    if (argc != 6 || (!directory && strcmp(argv[5], "tcp") != 0 && strcmp(argv[5], "dns") != 0 && strcmp(argv[5], "permit") != 0)
+    bool workbench = argc == 6 && strcmp(argv[5], "workbench") == 0;
+    if (argc != 6 || (!directory && !workbench && strcmp(argv[5], "tcp") != 0 && strcmp(argv[5], "dns") != 0 && strcmp(argv[5], "permit") != 0)
         || geteuid() != 0 || syscall(SYS_close_range, 3U, ~0U, 0U) != 0
         || !is_pipe(STDIN_FILENO, O_RDONLY, &in) || !is_pipe(STDOUT_FILENO, O_WRONLY, &out)
         || (in.st_dev == out.st_dev && in.st_ino == out.st_ino)) {
@@ -389,10 +398,16 @@ int main(int argc, char **argv)
         return 1;
     }
     bool dns = !directory && strcmp(argv[5], "tcp") != 0;
-    int udp_dns = dns ? bind_local(53, SOCK_DGRAM) : -1;
-    int tcp_dns = dns ? bind_local(53, SOCK_STREAM) : -1;
+    // A newly verified workbench relay uses the same loopback after retiring the old relay.
+    int udp_dns = dns ? bind_local(53, SOCK_DGRAM, false) : -1;
+    int tcp_dns = dns ? bind_local(53, SOCK_STREAM, workbench) : -1;
     if (dns && (udp_dns < 0 || tcp_dns < 0)) {
         fputs("P111 private DNS listener refused\n", stderr);
+        return 1;
+    }
+    int listener = workbench ? bind_local(1080, SOCK_STREAM, true) : -1;
+    if (workbench && listener < 0) {
+        fputs("P110 private SOCKS listener refused\n", stderr);
         return 1;
     }
     if (!drop_privileges() || signal(SIGPIPE, SIG_IGN) == SIG_ERR) {
@@ -420,7 +435,7 @@ int main(int argc, char **argv)
             }
         }
     }
-    int listener = bind_local(directory ? 1082 : 1080, SOCK_STREAM);
+    if (!workbench) listener = bind_local(directory ? 1082 : 1080, SOCK_STREAM, false);
     if (listener < 0 || listen(listener, 8) != 0 || (dns && listen(tcp_dns, 8) != 0)) {
         fputs("P110 relay listener refused\n", stderr);
         return 1;
@@ -428,10 +443,11 @@ int main(int argc, char **argv)
     if (dns) {
         fputs("P111 private DNS UDP/TCP 127.0.0.1:53\n", stderr);
     }
+    if (workbench && fputs("P305_RELAY_READY\n", stderr) < 0) return 1;
     if (directory) {
         fputs("P202 private directory listener 127.0.0.1:1082\n", stderr);
     }
-    enum result result = serve(listener, udp_dns, tcp_dns, directory);
+    enum result result = serve(listener, udp_dns, tcp_dns, directory, workbench);
     close(listener);
     if (dns) {
         close(udp_dns);

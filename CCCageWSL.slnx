@@ -1,5 +1,8 @@
 <Solution>
   <Project Path="src/CCCageWSL.Host/CCCageWSL.Host.csproj" />
+  <Project Path="src/CCCageWSL.Management/CCCageWSL.Management.csproj" />
+  <Project Path="src/CCCageWSL.Terminal/CCCageWSL.Terminal.csproj" />
+  <Project Path="src/CCCageWSL.Workbench/CCCageWSL.Workbench.csproj" />
   <Project Path="tests/CCCageWSL.Host.Management.Tests/CCCageWSL.Host.Management.Tests.csproj" />
   <Project Path="tests/CCCageWSL.Host.ProxyConfig.Tests/CCCageWSL.Host.ProxyConfig.Tests.csproj" />
 </Solution>

@@ -21,7 +21,9 @@ internal sealed class BusinessDns(MihomoGateway gateway, BootstrapAddressPolicy 
         string name = DnsWire.RequireName(probe.Name);
         ushort type = probe.Expected.AddressFamily == AddressFamily.InterNetwork ? DnsWire.A : DnsWire.Aaaa;
         var result = await QueryAsync(name, type, cancellation);
-        if (result.Length != 1 || !result[0].Equals(probe.Expected))
+        bool valid = probe.Alternate is null ? result.Length == 1 && result[0].Equals(probe.Expected)
+            : result.Length > 0 && result.All(address => address.Equals(probe.Expected) || address.Equals(probe.Alternate));
+        if (!valid)
         {
             throw new IOException("Business DNS did not return the expected verification address.");
         }

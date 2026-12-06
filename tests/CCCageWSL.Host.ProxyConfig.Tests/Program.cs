@@ -107,6 +107,11 @@ if (OperatingSystem.IsWindows() && args is ["bootstrap-network"])
     return await BootstrapNetworkTests.RunAsync();
 }
 
+if (OperatingSystem.IsWindows() && args is [("serve-workbench-proxy" or "serve-workbench-browser" or "serve-workbench-claude") and var workbench])
+{
+    return await WorkbenchProxyAcceptance.RunAsync(browser: workbench != "serve-workbench-proxy", claude: workbench == "serve-workbench-claude");
+}
+
 if (args is not [var fixtures])
 {
     Console.Error.WriteLine("Provide the P1-06 fixture directory.");

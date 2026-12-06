@@ -10,17 +10,140 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CCCageWSL.Management;
 
 namespace CCCageWSL.Host;
 
 [SupportedOSPlatform("windows")]
-internal sealed class WslTestLifecycle(
+internal sealed partial class WslTestLifecycle(
     string repository, string runtime, string name, Guid resourceId, Guid registrationId, Action verifyOwnership)
 {
     private const string RuncSha256 = "50DCC0B257D724FE07F3852C2DDA52340223F038227C7572644EEC870741223E";
     private readonly string receiptPath = Path.Combine(runtime, "active-run.json");
     private sealed record Receipt(Guid RegistrationId, Guid Generation);
     private sealed record Package(byte[] Data, string[] Digests);
+
+    internal sealed record WorkbenchRun(Guid Generation, Process Guard, WorkbenchProjectSelection Project,
+        WorkbenchShare? Share, string? ClaudeBuild) : IAsyncDisposable
+    {
+        public bool IsAlive => !Guard.HasExited && Share?.IsAlive != false;
+
+        public async ValueTask DisposeAsync()
+        {
+            using (Guard)
+            {
+                if (Share is not null)
+                {
+                    try { await Share.DisposeAsync(); }
+                    finally { Share.Grants.Dispose(); }
+                }
+            }
+        }
+    }
+
+    internal async Task<bool> IsVerifiedRunningAsync()
+    {
+        verifyOwnership();
+        bool running = await WslHost.IsRunningAsync(name);
+        verifyOwnership();
+        return running;
+    }
+
+    internal bool HasGeneration(Guid generation) => ReadReceipt()?.Generation == generation;
+
+    internal async Task<WorkbenchRun> StartWorkbenchAsync()
+    {
+        var store = Projects();
+        var selected = store.Read();
+        string? claudeBuild = ReadClaudeBuild();
+        bool linux = selected.Kind == WorkbenchProjectKind.Linux;
+        string mode = linux ? "workbench-project" : "workbench";
+        var package = BuildPackage(mode, endpoints: null, project: linux);
+        DirectoryGrants? grants = null;
+        Receipt? receipt = null;
+        Process? guard = null;
+        try
+        {
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            if (selected.Kind == WorkbenchProjectKind.Windows)
+            {
+                grants = store.OpenGrants(selected.Profile);
+                await grants.PrepareWorkbenchAsync(selected.Main, deadline.Token);
+            }
+            receipt = await ClaimStoppedAsync();
+            guard = WslHost.StartGuard(name, ReadLauncher(linux),
+                [resourceId.ToString("D"), receipt.Generation.ToString("N"), mode, .. package.Digests,
+                    .. linux ? new[] { selected.LinuxId! } : Array.Empty<string>()]);
+            _ = guard.SafeHandle;
+            // The trusted launcher emits bounded diagnostics and forwards no workload streams.
+            _ = guard.StandardError.ReadToEndAsync();
+            var ready = ReadWorkbenchReadyAsync(guard.StandardOutput, receipt.Generation, deadline.Token);
+            await WslHost.SendAsync(guard.StandardInput.BaseStream, package.Data, deadline.Token);
+            string evidence = await ready;
+            if (!HasLine(evidence, "VERIFIED namespaces identity handles channels")
+                || !await IsVerifiedRunningAsync() || guard.HasExited)
+            {
+                throw new SecurityException("The workbench guard was not verified.");
+            }
+            WorkbenchShare? share = grants is null ? null : await StartWorkbenchShareAsync(receipt.Generation,
+                grants, selected.Main, deadline.Token);
+            if (share is not null)
+            {
+                grants = null; // The workbench run now owns this authorized file service.
+                Console.WriteLine("P306_FILE_CHANNEL generation=matched private-share=verified");
+            }
+            Console.Write(evidence);
+            return new WorkbenchRun(receipt.Generation, guard, selected, share, claudeBuild);
+        }
+        catch (Exception startError)
+        {
+            if (receipt is null) throw;
+            try
+            {
+                try
+                {
+                    if (guard is { HasExited: false })
+                    {
+                        guard.Kill();
+                    }
+                }
+                finally
+                {
+                    await StopClaimedAsync();
+                }
+            }
+            catch (Exception cleanupError)
+            {
+                throw new IOException("Guarded workbench start failed and targeted cleanup could not be confirmed.",
+                    new AggregateException(startError, cleanupError));
+            }
+            finally
+            {
+                guard?.Dispose();
+            }
+            throw;
+        }
+        finally { grants?.Dispose(); }
+    }
+
+    private static async Task<string> ReadWorkbenchReadyAsync(StreamReader source, Guid generation, CancellationToken cancellation)
+    {
+        var evidence = new StringBuilder();
+        while (await source.ReadLineAsync(cancellation) is { } line)
+        {
+            evidence.AppendLine(line);
+            if (evidence.Length > 16_384)
+            {
+                throw new InvalidDataException("The workbench guard exceeded its readiness evidence limit.");
+            }
+            if (line == $"READY {generation:N}")
+            {
+                return evidence.ToString();
+            }
+        }
+
+        throw new IOException("The workbench guard exited before verifying the generation.");
+    }
 
     public async Task StartAsync(string check, string? endpoints = null, string? project = null)
     {
@@ -370,13 +493,21 @@ internal sealed class WslTestLifecycle(
             {"destination":"/share","type":"bind","source":"@SHARE_SOURCE@","options":["bind","private","rw","nosuid","nodev","noexec"]}
             """));
 
-    private static void MountProject(JsonNode root)
+    private static void MountProject(JsonNode root, bool setProcess = true)
     {
-        root["process"]!["cwd"] = "/project";
-        root["process"]!["args"]!.AsArray().Add("@PROJECT_INODE@");
+        if (setProcess)
+        {
+            root["process"]!["cwd"] = "/project";
+            root["process"]!["args"]!.AsArray().Add("@PROJECT_INODE@");
+        }
         root["mounts"]!.AsArray().Add(JsonNode.Parse("""
             {"destination":"/project","type":"bind","source":"@PROJECT_SOURCE@","options":["bind","private","rw","nosuid","nodev"]}
             """));
+        AllowProjectFiles(root);
+    }
+
+    private static void AllowProjectFiles(JsonNode root)
+    {
         root["linux"]!["seccomp"]!["syscalls"]!.AsArray().Add(JsonNode.Parse("""
             {"names":["fsync","fdatasync","mkdir","mkdirat","unlink","unlinkat","rename","renameat","renameat2","ftruncate"],
              "action":"SCMP_ACT_ALLOW"}
@@ -596,29 +727,7 @@ internal sealed class WslTestLifecycle(
             using var config = OpenResource("P104.config.json");
             var root = JsonNode.Parse(config) ?? throw new InvalidDataException("Missing product runtime configuration.");
             var rules = root["linux"]!["seccomp"]!["syscalls"]!.AsArray();
-            // The ordinary workload gets TCP sockets within its verified loopback-only namespace.
-            rules.Add(JsonNode.Parse("""{"names":["connect","setsockopt","shutdown"],"action":"SCMP_ACT_ALLOW"}"""));
-            (int Family, int Type)[] sockets = dns ? [(2, 1), (10, 1), (2, 2)] : [(2, 1), (10, 1)];
-            if (dns)
-            {
-                // The private resolver uses UDP and TCP without importing the WSL resolver.
-                rules.Add(JsonNode.Parse("""
-                    {"names":["bind","sendto","recvfrom","sendmsg","recvmsg","poll","ppoll","getsockname"],"action":"SCMP_ACT_ALLOW"}
-                    """));
-            }
-            foreach (var (family, type) in sockets)
-            {
-                rules.Add(JsonSerializer.SerializeToNode(new
-                {
-                    names = new[] { "socket" }, action = "SCMP_ACT_ALLOW",
-                    args = new[]
-                    {
-                        new { index = 0, value = family, valueTwo = 0, op = "SCMP_CMP_EQ" },
-                        new { index = 1, value = 15, valueTwo = type, op = "SCMP_CMP_MASKED_EQ" },
-                        new { index = 2, value = 0, valueTwo = 0, op = "SCMP_CMP_EQ" }
-                    }
-                }));
-            }
+            AllowBusinessSockets(rules, dns);
             if (directory is not null)
             {
                 MountShare(root);
@@ -660,6 +769,32 @@ internal sealed class WslTestLifecycle(
             }
         }
         return new Package(tar.ToArray(), digests);
+    }
+
+    private static void AllowBusinessSockets(JsonArray rules, bool dns)
+    {
+        // The ordinary workload gets TCP sockets within its verified loopback-only namespace.
+        rules.Add(JsonNode.Parse("""{"names":["connect","setsockopt","shutdown"],"action":"SCMP_ACT_ALLOW"}"""));
+        (int Family, int Type)[] sockets = dns ? [(2, 1), (10, 1), (2, 2)] : [(2, 1), (10, 1)];
+        if (dns)
+        {
+            rules.Add(JsonNode.Parse("""
+                {"names":["bind","sendto","recvfrom","sendmsg","recvmsg","poll","ppoll","getsockname"],"action":"SCMP_ACT_ALLOW"}
+                """));
+        }
+        foreach (var (family, type) in sockets)
+        {
+            rules.Add(JsonSerializer.SerializeToNode(new
+            {
+                names = new[] { "socket" }, action = "SCMP_ACT_ALLOW",
+                args = new[]
+                {
+                    new { index = 0, value = family, valueTwo = 0, op = "SCMP_CMP_EQ" },
+                    new { index = 1, value = 15, valueTwo = type, op = "SCMP_CMP_MASKED_EQ" },
+                    new { index = 2, value = 0, valueTwo = 0, op = "SCMP_CMP_EQ" }
+                }
+            }));
+        }
     }
 
     private static void WriteHostRouteInputs(TarWriter writer, WslHostRouteProbe probe)

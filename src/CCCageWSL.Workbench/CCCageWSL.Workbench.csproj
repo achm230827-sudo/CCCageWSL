@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode>true</RestoreLockedMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CCCageWSL.Management/CCCageWSL.Management.csproj" />
+    <ProjectReference Include="../CCCageWSL.Terminal/CCCageWSL.Terminal.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyTerminalClient" AfterTargets="Build">
+    <ItemGroup>
+      <TerminalClient Include="$(MSBuildThisFileDirectory)../CCCageWSL.Terminal/bin/$(Configuration)/$(TargetFramework)/CCCageWSL.Terminal.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TerminalClient)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

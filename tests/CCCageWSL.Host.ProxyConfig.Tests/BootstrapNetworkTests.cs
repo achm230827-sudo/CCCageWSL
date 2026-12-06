@@ -342,7 +342,7 @@ internal static class BootstrapNetworkTests
         return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
     }
 
-    internal static X509Certificate2 CreateLeaf(X509Certificate2 root, IPAddress? additionalIp = null)
+    internal static X509Certificate2 CreateLeaf(X509Certificate2 root, IPAddress? additionalIp = null, params string[] additionalNames)
     {
         using RSA key = RSA.Create(2048);
         var request = new CertificateRequest($"CN={Subscription}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -350,6 +350,7 @@ internal static class BootstrapNetworkTests
         var names = new SubjectAlternativeNameBuilder();
         names.AddDnsName(Subscription);
         names.AddDnsName(Alternate);
+        foreach (string name in additionalNames) names.AddDnsName(name);
         names.AddIpAddress(RemoteV6);
         if (additionalIp is not null)
         {
@@ -379,17 +380,21 @@ internal static class BootstrapNetworkTests
         }
     }
 
-    internal sealed record Request(string Line, string? Host, string? Sni);
+    internal sealed record Request(string Line, string? Host, string? Sni, int? Source = null);
 
     internal sealed class HttpsFixture : IAsyncDisposable
     {
         private readonly TcpListener listener = new(IPAddress.Loopback, 0);
         private readonly CancellationTokenSource stop = new();
         private readonly Task service;
+        private readonly Func<string, byte[]?>? subscriptionBody;
+        private readonly bool browserPage;
         private int connections;
 
-        internal HttpsFixture(X509Certificate2 certificate)
+        internal HttpsFixture(X509Certificate2 certificate, Func<string, byte[]?>? subscriptionBody = null, bool browserPage = false)
         {
+            this.subscriptionBody = subscriptionBody;
+            this.browserPage = browserPage;
             listener.Start();
             service = ServeAsync(certificate);
         }
@@ -403,6 +408,7 @@ internal static class BootstrapNetworkTests
             while (!stop.IsCancellationRequested)
             {
                 using var peer = await listener.AcceptTcpClientAsync(stop.Token);
+                int? source = browserPage ? WindowsLoopback.PeerOwner(peer.Client) : null;
                 Interlocked.Increment(ref connections);
                 using var step = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                 step.CancelAfter(TimeSpan.FromSeconds(8));
@@ -432,7 +438,7 @@ internal static class BootstrapNetworkTests
                             authority = header["Host: ".Length..];
                         }
                     }
-                    Requests.Enqueue(new Request(line, authority, sni));
+                    Requests.Enqueue(new Request(line, authority, sni, source));
                     await ReplyAsync(tls, line.Split(' ')[1], step.Token);
                 }
                 catch (Exception error) when (error is AuthenticationException or IOException)
@@ -444,7 +450,8 @@ internal static class BootstrapNetworkTests
 
         private async Task ReplyAsync(Stream tls, string path, CancellationToken cancellation)
         {
-            (string status, string headers, byte[]? data) = path switch
+            (string status, string headers, byte[]? data) = subscriptionBody?.Invoke(path) is { } body
+                ? ("200 OK", "", body) : path switch
             {
                 SubscriptionPath or "/new" => ("200 OK", "", Encoding.UTF8.GetBytes(CatalogYaml)),
                 "/relative-redirect" => ("301 Moved Permanently", "Location: /new\r\n", []),
@@ -460,6 +467,7 @@ internal static class BootstrapNetworkTests
             {
                 headers += $"Content-Length: {data.Length}\r\n";
             }
+            if (browserPage) headers += path == "/image.png" ? "Content-Type: image/png\r\n" : "Content-Type: text/html; charset=utf-8\r\n";
             await tls.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nConnection: close\r\n{headers}\r\n"), cancellation);
             if (data is { Length: > 0 })
             {

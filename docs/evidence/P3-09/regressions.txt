@@ -1,0 +1,228 @@
+P3-09 related regressions · 2026-12-05 Asia/Shanghai
+Locked restore and Release build passed with 0 warnings and 0 errors.
+Final WSL 3.0.5.0 state was stopped for the two owned test distributions and the default Debian distribution.
+
+## Management protocol (73)
+PASS default startup (exit 0)
+PASS status command (exit 0)
+PASS unsupported command (exit 2)
+PASS extra argument (exit 2)
+PASS arbitrary fetch has no CLI entry (exit 2)
+PASS arbitrary lookup has no CLI entry (exit 2)
+PASS authorized status {"status":"offline"}
+PASS Windows pipe ACL permits only the logon SID and denies NETWORK
+PASS Windows anonymous token denied at pipe open
+PASS unverifiable client identity {"error":"forbidden"}
+PASS foreign instance {"error":"forbidden"}
+PASS unverifiable workbench caller {"error":"forbidden"}
+PASS foreign workbench instance {"error":"forbidden"}
+PASS foreign terminal instance {"error":"forbidden"}
+PASS unverifiable terminal caller {"error":"forbidden"}
+PASS foreign browser instance {"error":"forbidden"}
+PASS unverifiable browser caller {"error":"forbidden"}
+PASS foreign subscription import instance {"error":"forbidden"}
+PASS unverifiable subscription import caller {"error":"forbidden"}
+PASS subscription import forbids extra target {"error":"invalid_request"}
+PASS subscription refresh cannot supply a new address {"error":"invalid_request"}
+PASS proxy application requires a draft revision and a node number {"error":"invalid_request"}
+PASS foreign project status instance {"error":"forbidden"}
+PASS unverifiable project directory caller {"error":"forbidden"}
+PASS additional grant requires the current project profile {"error":"invalid_request"}
+PASS primary grant requires an explicit access mode {"error":"invalid_request"}
+PASS foreign workbench-start {"error":"forbidden"}
+PASS unverifiable workbench-start {"error":"forbidden"}
+PASS extra target workbench-start {"error":"invalid_request"}
+PASS foreign workbench-stop {"error":"forbidden"}
+PASS unverifiable workbench-stop {"error":"forbidden"}
+PASS extra target workbench-stop {"error":"invalid_request"}
+PASS foreign workbench-recover {"error":"forbidden"}
+PASS unverifiable workbench-recover {"error":"forbidden"}
+PASS extra target workbench-recover {"error":"invalid_request"}
+PASS execute-windows-command {"error":"forbidden"}
+PASS set-egress-policy {"error":"forbidden"}
+PASS read-proxy-credentials {"error":"forbidden"}
+PASS fetch-subscription {"error":"forbidden"}
+PASS resolve-selected-node {"error":"forbidden"}
+PASS resolve-business-dns {"error":"forbidden"}
+PASS arbitrary bootstrap URL {"error":"invalid_request"}
+PASS arbitrary bootstrap name {"error":"invalid_request"}
+PASS missing parameter {"error":"invalid_request"}
+PASS extra identity parameter {"error":"invalid_request"}
+PASS duplicate operation {"error":"invalid_request"}
+PASS non-string instance ID {"error":"invalid_request"}
+PASS invalid instance ID {"error":"invalid_request"}
+PASS empty instance ID {"error":"invalid_request"}
+PASS padded instance ID {"error":"invalid_request"}
+PASS malformed JSON {"error":"invalid_request"}
+PASS trailing JSON {"error":"invalid_request"}
+PASS invalid Unicode escape {"error":"invalid_request"}
+PASS oversized message {"error":"invalid_request"}
+PASS unverifiable caller with arbitrary bootstrap URL {"error":"forbidden"}
+PASS invalid UTF-8 {"error":"invalid_request"}
+PASS maximum size message {"status":"offline"}
+PASS idle connection closed at the server deadline
+PASS authorized status after denials and timeout {"status":"offline"}
+PASS verified status round-trip, credentials and server excluded
+PASS rejected online without verification
+PASS rejected online without a selected node
+PASS rejected stopped environment marked online
+PASS rejected foreign status response
+PASS rejected unsupported network state
+PASS rejected missing verification flag
+PASS rejected duplicate verification flag
+PASS rejected truncated snapshot
+PASS trusted detached terminal state round-trip
+PASS rejected terminal attached to a stopped environment
+PASS rejected terminal without lifecycle authority
+PASS rejected exit code on a running terminal
+PASS rejected completed terminal without its exit code
+
+## Directed lifecycle (38)
+PASS independent WSL baseline product-running=False tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS independent WSL after-import product-running=False tick=10 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS initial product stopped {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS start refused while product resource is in use {"EnvironmentValue":"故障","NetworkValue":"故障","CommandNotice":"操作失败，请查看故障说明。","NetworkDetail":"产品资源被其他操作占用。操作结束后可恢复。"}
+PASS independent WSL rejected-start product-running=False tick=22 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS recovered from refused start and stayed offline {"CommandNotice":"环境已恢复，等待出口重新验证。","NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS operation recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL first-recovery product-running=True tick=32 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS host reported accepted for recover
+PASS repeat recovery when healthy {"CommandNotice":"当前没有需要恢复的故障。","NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS repeat start {"CommandNotice":"环境已在运行。","NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS repeat start kept the same generation
+PASS normal stop {"CommandNotice":"环境已停止，已保存的项目和配置保留。","NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS independent WSL normal-stop product-running=False tick=47 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS repeat stop {"CommandNotice":"环境已经停止。","NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS host reported accepted for start
+PASS host reported busy for start
+PASS normal start {"CommandNotice":"环境已启动。","NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS normal start verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL normal-start product-running=True tick=62 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS management host loss {"NetworkValue":"未知","HostLink":"宿主状态不可用"}
+PASS independent WSL manager-lost product-running=True tick=66 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS running generation has no verified attachment after host restart {"NetworkDetail":"宿主无法确认受管环境及出口状态。","NetworkValue":"故障","EnvironmentValue":"故障"}
+PASS verified cleanup and recovery of a still-running generation {"CommandNotice":"环境已恢复，等待出口重新验证。","NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS manager recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL manager-recovered product-running=True tick=84 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS external loss of product guard {"NetworkDetail":"受管会话失联。请恢复环境并重新验证。","NetworkValue":"故障","EnvironmentValue":"故障"}
+PASS independent WSL guard-lost product-running=False tick=93 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS fault requires explicit recovery {"CommandNotice":"环境需要通过恢复操作重新核验。","EnvironmentValue":"故障"}
+PASS new generation after guard loss stayed offline {"CommandNotice":"环境已恢复，等待出口重新验证。","NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS guard recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL guard-recovered product-running=True tick=108 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS final product stop {"CommandNotice":"环境已停止，已保存的项目和配置保留。","NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS retained workspace.conf SHA256=3B2DB79B728376FFF524B2176D7942FCBA3B98DE4854B1D72CCD2C0C91425C77
+PASS retained project.txt SHA256=4A0117CCB0B0839749BE50E956ECE37A7653FA7C842C0D4414E3B38C60B90C5C
+PASS Windows source unchanged and product receipt released
+PASS independent WSL after-export product-running=False tick=119 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+## Managed terminal (44)
+PASS independent WSL before-launch tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS stopped generation refused terminal admission
+PASS initial environment stopped {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS guarded product started {"NetworkValue":"离线","EnvironmentValue":"运行中","CommandNotice":"环境已启动。"}
+PASS wrong ticket closed dedicated terminal channel
+PASS owned native console reached Linux shell
+PASS second terminal refused while first attached
+PASS independent WSL first-terminal tick=26 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS UTF-8 input and output
+PASS real ordinary Linux user UID=20001 GID=20001
+PASS private assigned slave /dev/pts/0
+PASS terminal joined the verified product network
+PASS ordinary Linux child process
+PASS CapInh empty in Linux child
+PASS CapPrm empty in Linux child
+PASS CapEff empty in Linux child
+PASS CapBnd empty in Linux child
+PASS CapAmb empty in Linux child
+PASS child cannot gain privileges
+PASS child seccomp remains enforced
+PASS Linux terminal has no Windows shell entry
+PASS safe VT display output
+PASS guest OSC was discarded
+PASS initial viewport reached Linux rows=30 cols=120
+PASS resize updated Linux PTY rows=27 cols=115
+PASS foreground Linux job started
+PASS native Ctrl+C interrupted Linux foreground job status=130
+PASS independent WSL interactive tick=33 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS trusted Linux exit code reached panel {"TerminalValue":"终端已结束，退出状态 37。"}
+PASS new session after normal terminal exit
+PASS Linux status 125 remained a Linux result {"TerminalValue":"终端已结束，退出状态 125。"}
+PASS new session before client loss
+PASS Linux command live before client loss
+PASS abrupt viewer loss detached its managed PTY {"TerminalValue":"终端会话在后台运行"}
+PASS independent WSL client-disconnected tick=59 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS reopened terminal replayed the active Linux session
+PASS abrupt viewer loss preserved the original private scope
+PASS product stop closed attached terminal with native result 256 {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS independent WSL after-product-stop tick=70 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new guarded generation remained offline {"NetworkValue":"离线","EnvironmentValue":"运行中","CommandNotice":"环境已启动。"}
+PASS terminal attached before management host loss
+PASS management host loss closed the terminal with native result 256 {"HostLink":"宿主状态不可用","NetworkValue":"未知"}
+PASS independent WSL after-host-loss tick=89 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+## Manually selected egress (30)
+PASS independent WSL baseline held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS stopped with subscription controls {"ProxyNotice":"输入 HTTPS 订阅地址后导入。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS HTTPS import validated two entries and skipped one {"ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。","NetworkValue":"离线"}
+PASS picker labels only show validated ordinal and protocol
+PASS new product generation remained offline {"NodeValue":"未选择","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS ordinary child denied TCP, DNS and direct route before manual selection
+PASS DNS alone did not display online while verification was held {"ProxyNotice":"正在应用手选节点并验证业务与 DNS。","NetworkValue":"验证中"}
+PASS ordinary child still denied TCP, DNS and direct route during verification
+PASS independent WSL verifying held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS manual selection A reached online after both validations {"NodeValue":"节点 1","ProxyNotice":"应用完成。当前出口以宿主状态为准。","NetworkValue":"在线"}
+PASS ordinary child TCP and DNS reached A only, direct route failed
+PASS independent WSL online-a held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS a live DNS failure closed the output and retained the manual label {"NodeValue":"节点 1","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。","NetworkValue":"故障"}
+PASS a live TCP stream closed on DNS fault
+PASS independent WSL dns-fault held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS DNS verification failure prevented another online admission {"NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。","ProxyNotice":"节点应用失败，业务出口已关闭。","NetworkValue":"故障"}
+PASS business verification failure kept a healthy DNS from authorizing egress {"NetworkDetail":"业务连通性验证失败。宿主已关闭业务出口。","ProxyNotice":"节点应用失败，业务出口已关闭。","NetworkValue":"故障"}
+PASS failed verification kept the terminal offline and never activated B
+PASS explicit update fetched and validated a new draft without enabling business {"NodeValue":"节点 1","ProxyNotice":"已校验 2 个节点，跳过 0 个。按订阅序号显示。","NetworkValue":"故障"}
+PASS stale catalog selection refused and refresh did not select B
+PASS only explicit selection of B brought the updated draft online {"NodeValue":"节点 2","ProxyNotice":"应用完成。当前出口以宿主状态为准。","NetworkValue":"在线"}
+PASS ordinary child TCP and DNS reached B after manual application, direct route failed
+PASS independent WSL online-b held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS an unsupported update closed the active business permission {"ProxyNotice":"订阅中没有可用的受支持节点，业务出口已关闭。","NetworkValue":"故障"}
+PASS rejected draft cleared the picker and kept the approved update action
+PASS only approved TLS import and update requests, all test upstream flows closed
+PASS targeted stop remained offline {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS independent WSL stopped held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS UI Automation, host standard output and error did not expose synthetic credentials
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+## Synthetic Claude authentication (26)
+PASS before Claude acceptance {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS generation running offline {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS managed PTY
+PASS official native CLI 2.1.332
+PASS native CLI exit status 0
+PASS fresh native profile ignored injected credential variables
+PASS offline synthetic CLI denied
+PASS offline denial followed the expected path
+PASS private display reported connected
+PASS official CLI requested browser authorization while offline
+PASS official CLI opened the isolated browser with a private loopback redirect
+PASS validated fixture subscription {"NetworkValue":"离线","ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。"}
+PASS waiting for business check {"NetworkValue":"验证中"}
+PASS manual A verified business and DNS {"NetworkValue":"在线","NodeValue":"节点 1"}
+PASS callback rejected wrong local state and code
+PASS Firefox completed private loopback callback and synthetic CLI state persisted
+PASS synthetic login returned success
+PASS targeted stop after synthetic authorization {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS new generation requires node revalidation {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS same node verified after restart {"NetworkValue":"在线","NodeValue":"节点 1"}
+PASS new PTY retained the synthetic Linux-only profile
+PASS synthetic CLI request after targeted restart
+P308_ROUTE Firefox=TLS+DNS CLI=CONNECT+DNS selected=A alternate=0 direct=0 WindowsCallback=refused
+PASS final targeted cleanup {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS synthetic credential canaries absent from terminal and panel assertions
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+PASS no fixture credential canary in management diagnostics
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

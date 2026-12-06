@@ -1,0 +1,18 @@
+Desktop Runtime 10.0.15
+PASS unattached startup {"HostLink":"宿主未连接","NetworkValue":"未知"}
+PASS production host {"HostLink":"宿主已连接","EnvironmentValue":"停止","NetworkValue":"离线","NodeValue":"未选择","OperationValue":"待命"}
+PASS panel closes independently
+PASS different server process {"HostLink":"宿主状态不可用","NetworkValue":"未知"}
+PASS stopped {"EnvironmentValue":"停止","NetworkValue":"离线","OperationValue":"待命"}
+PASS starting {"EnvironmentValue":"启动中","NetworkValue":"离线","OperationValue":"启动环境"}
+PASS verifying {"EnvironmentValue":"运行中","NetworkValue":"验证中","OperationValue":"验证出口"}
+PASS online {"EnvironmentValue":"运行中","NetworkValue":"在线","OperationValue":"待命","NodeValue":"测试节点 A","NodeProtocol":"Shadowsocks"}
+PASS offline {"EnvironmentValue":"运行中","NetworkValue":"离线","OperationValue":"待命"}
+PASS fault {"EnvironmentValue":"运行中","NetworkValue":"故障","OperationValue":"需要处理","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。"}
+PASS recovering {"EnvironmentValue":"运行中","NetworkValue":"验证中","OperationValue":"验证出口"}
+PASS environment-fault {"EnvironmentValue":"故障","NetworkValue":"故障","OperationValue":"需要处理","NodeValue":"未知"}
+PASS fresh verification {"NetworkValue":"在线"}
+PASS online snapshot expired {"NetworkValue":"未知","OperationValue":"等待宿主状态"}
+PASS fresh response after timeout {"NetworkValue":"在线"}
+PASS management process exited {"HostLink":"宿主状态不可用","NetworkValue":"未知","EnvironmentValue":"未知","NodeValue":"未知"}
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

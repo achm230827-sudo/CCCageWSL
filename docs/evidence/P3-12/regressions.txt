@@ -1,0 +1,72 @@
+P3-12 related boundary regressions
+2026-12-06 Asia/Shanghai
+Locked restore and Release build succeeded with 0 warnings and 0 errors. PowerShell parser checks passed.
+Early workflow attempts did not confirm the held probe in the expected interval. The complete rerun waited for both the native terminal marker and one new Windows-side TCP connection before inducing the DNS fault.
+
+Windows management and protocol (Host, 83 PASS records)
+PASS unverifiable diagnostics caller {"error":"forbidden"}
+PASS unverifiable terminal caller {"error":"forbidden"}
+PASS unverifiable browser caller {"error":"forbidden"}
+PASS unverifiable subscription import caller {"error":"forbidden"}
+PASS foreign project status instance {"error":"forbidden"}
+PASS verified status round-trip, credentials and server excluded
+
+Hand-selected proxy and fault closure (Proxy, 30 PASS records)
+PASS manual selection A reached online after both validations {"NodeValue":"节点 1","NetworkValue":"在线","ProxyNotice":"应用完成。当前出口以宿主状态为准。"}
+PASS a live TCP stream closed on DNS fault
+PASS business verification failure kept a healthy DNS from authorizing egress {"NetworkDetail":"业务连通性验证失败。宿主已关闭业务出口。","NetworkValue":"故障","ProxyNotice":"节点应用失败，业务出口已关闭。"}
+PASS ordinary child TCP and DNS reached B after manual application, direct route failed
+PASS UI Automation, host standard output and error did not expose synthetic credentials
+
+Project paths and grants (Projects, 50 PASS records)
+PASS revocation stopped an existing handle, a new open and listing visibility
+PASS same-name substitute rejected during startup revalidation {"NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。","NetworkValue":"故障","EnvironmentValue":"故障"}
+PASS revoked Windows ACL made the read-write startup fail closed {"NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。","NetworkValue":"故障","EnvironmentValue":"故障"}
+
+Firefox and private preview (Browser, 29 PASS records)
+PASS no preview listener on Windows
+PASS browser rendered the same-generation development preview while offline
+PASS viewer close gracefully exited Firefox and reaped its process and display scope
+PASS actual Firefox with proxy disabled could not reach the direct fixture target
+
+Synthetic Claude sign-in (Claude, 26 PASS records)
+PASS official native CLI 2.1.332
+PASS official CLI opened the isolated browser with a private loopback redirect
+PASS callback rejected wrong local state and code
+PASS Firefox completed private loopback callback and synthetic CLI state persisted
+PASS new PTY retained the synthetic Linux-only profile
+PASS no fixture credential canary in management diagnostics
+
+Detached PTY and scoped stop (Background, 44 PASS records)
+PASS a stale viewer ticket could not attach to the live session
+PASS same foreground Linux job produced 3 replayed heartbeats while both windows were closed
+PASS shell PID, start ticks and PID namespace matched after reattachment
+PASS stop released the product receipt and pending viewer pipe
+
+Local diagnostics and redaction (LocalDiagnostics, 32 PASS records)
+PASS the trusted host recorded the live DNS outage once while the panel was closed
+PASS export completed through the native Save dialog {"DiagnosticNotice":"脱敏诊断已导出。"}
+PASS exported JSON has exactly the allowed fields, versions, UTC timestamps and eight ordered diagnostic events
+PASS synthetic credential scan passed for WPF, diagnostic transport, JSON and host logs
+
+G2 Windows share path boundary (SharedPathBoundary, 3 PASS records)
+PASS shared path boundary for both managed processes
+PASS managed processes and 4 independent WSL continuity samples
+PASS WSL before-after snapshot sha256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+
+G2 fail-closed egress permit (Permit, 26 PASS records)
+PASS recovering with the alternate node is denied
+PASS ConfigurationChanged closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS CoreExited closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS ChannelDisconnected closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS ControlLost closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS Unknown closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS five live faults, four explicit same-node recoveries, alternate used only by its positive control
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+
+PASS independent WSL baseline tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+Tested Release assembly SHA256
+CCCageWSL.Host.dll 1217D4B0C1A1E55E15B13261C46FFD155F9119333AE5CE01BE5FE3DFF851423F
+CCCageWSL.Workbench.dll 95A37EB7C0F492846FE670D90D78EE89FC2B7D5042380A4DD59E2280E4BA7D64
+CCCageWSL.Host.ProxyConfig.Tests.dll CA3C520399E25E9ECA1D737FB0498EE04343CA645822DDF46E23C7FCE4A67180

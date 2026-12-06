@@ -56,7 +56,7 @@ workflow=0
 coexistence=
 joint=
 case "$mode" in
-    normal|namespace|identity|handles|channels|business|directory|sharing|project|project-probe|project-create|project-import|project-export) ;;
+    normal|workbench|workbench-project|namespace|identity|handles|channels|business|directory|sharing|project|project-probe|project-check|project-create|project-import|project-export) ;;
     *) exit 2 ;;
 esac
 if [ "$mode" = sharing ]; then
@@ -70,8 +70,8 @@ mkdir -p "$base"
 mkdir "$run"
 printf '%s\n' "$owner" > "$run/owner"
 case "$mode" in
-    project-create|project-import|project-export) transfer_project "$4"; exit 0 ;;
-    project|project-probe)
+    project-check|project-create|project-import|project-export) transfer_project "$4"; exit 0 ;;
+    project|project-probe|workbench-project)
         select_project "$7"
         check_project_tree
         project_inode=$(stat -c '%d:%i' "$project_tree")
@@ -130,7 +130,8 @@ chmod 0755 rootfs rootfs/dev rootfs/proc
 mv gate workload rootfs/
 chmod 0555 rootfs/gate rootfs/workload
 gate_mode=$mode
-if [ "$mode" = project ] || [ "$mode" = project-probe ]; then
+if [ "$mode" = workbench ]; then gate_mode=normal; fi
+if [ "$mode" = project ] || [ "$mode" = project-probe ] || [ "$mode" = workbench-project ]; then
     mkdir -m 0755 rootfs/project
     gate_mode=project
 fi
@@ -354,7 +355,7 @@ if [ -z "$child" ]; then
     printf 'The expected workload and child did not stay running\n' >&2
     exit 1
 fi
-case "$mode" in normal|business|directory|sharing|project|project-probe) ;; *) exit 1 ;; esac
+case "$mode" in normal|workbench|workbench-project|business|directory|sharing|project|project-probe) ;; *) exit 1 ;; esac
 grep -Fx 'VERIFIED namespaces identity handles channels' gate.log
 
 observe() {
@@ -385,7 +386,7 @@ observe() {
         [ "$(readlink "/proc/$task/fd/$fd")" = /dev/null ]
     done
     printf 'fds=0,1,2:null\n'
-    if [ "$offline" = 1 ] || [ "$mode" = business ] || [ "$mode" = directory ] || [ "$mode" = sharing ] || [ "$gate_mode" = project ]; then
+    if [ "$offline" = 1 ] || [ "$mode" = workbench ] || [ "$mode" = business ] || [ "$mode" = directory ] || [ "$mode" = sharing ] || [ "$gate_mode" = project ]; then
         userns=$(readlink "/proc/$task/ns/user")
         [ "$userns" = "$(readlink /proc/self/ns/user)" ]
         printf 'IDMAP %s %s' "$label" "$userns"
@@ -435,5 +436,20 @@ if [ "$mode" = directory ] || [ "$mode" = sharing ]; then
     . "$run/directory.sh"
     exit 0
 fi
+if [ "$mode" = workbench ] || [ "$mode" = workbench-project ]; then
+    # Reserve the DNS and SOCKS listeners in this generation's private network.
+    [ "$(readlink "/proc/$parent/ns/net")" != "$net" ]
+    nsenter -t "$parent" -n /bin/busybox sysctl -w net.ipv4.ip_unprivileged_port_start=1081 >/dev/null
+fi
 keep=1
 printf 'READY %s\n' "$generation"
+if [ "$mode" = workbench ] || [ "$mode" = workbench-project ]; then
+    expected_group="0::/cccage-p104-$generation/container"
+    while is_workload "$parent" && is_workload "$child" &&
+        [ "$(cat "/proc/$parent/cgroup" 2>/dev/null || :)" = "$expected_group" ] &&
+        [ "$(cat "/proc/$child/cgroup" 2>/dev/null || :)" = "$expected_group" ]; do
+        sleep 1
+    done
+    printf 'WORKBENCH_GUARD_LOST\n' >&2
+    exit 1
+fi

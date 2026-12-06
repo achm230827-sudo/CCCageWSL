@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "workbench": "1.0.0.0",
+  "desktopDotnet": "10.0.15",
+  "host": {
+    "capturedAt": "2026-12-06T03:57:54.4696791+00:00",
+    "state": {
+      "environment": "stopped",
+      "network": "offline",
+      "operation": "idle",
+      "issue": "none",
+      "egressVerified": false
+    },
+    "versions": {
+      "host": "1.0.0.0",
+      "management": "1.0.0.0",
+      "dotnetRuntime": "10.0.15",
+      "windows": "10.0.19045.0",
+      "pinnedMihomo": "1.19.34"
+    },
+    "events": [
+      {
+        "sequence": 1,
+        "at": "2026-12-06T03:57:29.9218614+00:00",
+        "kind": "lifecycle",
+        "issue": "resourceBusy",
+        "lifecycle": {
+          "action": "start",
+          "outcome": "failed"
+        }
+      },
+      {
+        "sequence": 2,
+        "at": "2026-12-06T03:57:32.132261+00:00",
+        "kind": "lifecycle",
+        "issue": "none",
+        "lifecycle": {
+          "action": "recover",
+          "outcome": "completed"
+        }
+      },
+      {
+        "sequence": 3,
+        "at": "2026-12-06T03:57:32.9154179+00:00",
+        "kind": "proxy",
+        "issue": "none",
+        "proxy": {
+          "action": "import",
+          "result": "loaded"
+        }
+      },
+      {
+        "sequence": 4,
+        "at": "2026-12-06T03:57:34.3962926+00:00",
+        "kind": "proxy",
+        "issue": "none",
+        "proxy": {
+          "action": "apply",
+          "result": "applied"
+        }
+      },
+      {
+        "sequence": 5,
+        "at": "2026-12-06T03:57:49.4056524+00:00",
+        "kind": "egressFault",
+        "issue": "dnsUnavailable"
+      },
+      {
+        "sequence": 6,
+        "at": "2026-12-06T03:57:51.8323643+00:00",
+        "kind": "egressFault",
+        "issue": "dnsUnavailable"
+      },
+      {
+        "sequence": 7,
+        "at": "2026-12-06T03:57:51.8417736+00:00",
+        "kind": "proxy",
+        "issue": "dnsUnavailable",
+        "proxy": {
+          "action": "apply",
+          "result": "applyFailed"
+        }
+      },
+      {
+        "sequence": 8,
+        "at": "2026-12-06T03:57:53.3858906+00:00",
+        "kind": "lifecycle",
+        "issue": "none",
+        "lifecycle": {
+          "action": "stop",
+          "outcome": "completed"
+        }
+      }
+    ]
+  }
+}

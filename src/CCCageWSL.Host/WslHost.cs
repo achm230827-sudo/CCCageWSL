@@ -47,11 +47,10 @@ internal static class WslHost
         return new Snapshot(defaultId, registrations);
     }
 
-    public static async Task<HashSet<string>> ListNamesAsync(bool runningOnly = false)
+    public static async Task<HashSet<string>> ListNamesAsync(bool runningOnly = false, CancellationToken cancellation = default)
     {
-        string output = runningOnly
-            ? await RunAsync(TimeSpan.FromSeconds(20), "--list", "--running", "--quiet")
-            : await RunAsync(TimeSpan.FromSeconds(20), "--list", "--quiet");
+        string[] arguments = runningOnly ? ["--list", "--running", "--quiet"] : ["--list", "--quiet"];
+        string output = await RunAsync(TimeSpan.FromSeconds(20), ReadOnlyMemory<byte>.Empty, cancellation, arguments);
         if (output.Contains('\0'))
         {
             throw new IOException("WSL enumeration did not return the expected UTF-8 output.");
@@ -154,18 +153,22 @@ internal static class WslHost
     private static Task<string> RunAsync(TimeSpan deadline, params string[] arguments) =>
         RunAsync(deadline, ReadOnlyMemory<byte>.Empty, arguments);
 
+    private static Task<string> RunAsync(TimeSpan deadline, ReadOnlyMemory<byte> input, string[] arguments) =>
+        RunAsync(deadline, input, CancellationToken.None, arguments);
+
     private static async Task<string> RunAsync(
-        TimeSpan deadline, ReadOnlyMemory<byte> input, string[] arguments)
+        TimeSpan deadline, ReadOnlyMemory<byte> input, CancellationToken cancellation, string[] arguments)
     {
+        cancellation.ThrowIfCancellationRequested();
         using var process = Start(arguments);
         Task<string> output = process.StandardOutput.ReadToEndAsync();
         Task<string> error = process.StandardError.ReadToEndAsync();
         Task send = SendAsync(process.StandardInput.BaseStream, input);
         try
         {
-            await process.WaitForExitAsync().WaitAsync(deadline);
+            await process.WaitForExitAsync().WaitAsync(deadline, cancellation);
         }
-        catch (TimeoutException)
+        catch (Exception failure) when (failure is TimeoutException or OperationCanceledException)
         {
             if (!process.HasExited)
             {
@@ -213,11 +216,11 @@ internal static class WslHost
         return Process.Start(startInfo) ?? throw new IOException("Could not invoke wsl.exe.");
     }
 
-    private static async Task SendAsync(Stream destination, ReadOnlyMemory<byte> input)
+    internal static async Task SendAsync(Stream destination, ReadOnlyMemory<byte> input, CancellationToken cancellation = default)
     {
         await using (destination)
         {
-            await destination.WriteAsync(input);
+            await destination.WriteAsync(input, cancellation);
         }
     }
 }

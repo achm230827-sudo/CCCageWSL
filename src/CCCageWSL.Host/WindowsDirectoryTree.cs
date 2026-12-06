@@ -96,6 +96,17 @@ internal sealed partial class WindowsDirectoryTree : IDisposable
     public SafeFileHandle OpenFile(string path, bool write) =>
         OpenRegular(path, ReadData | (write ? WriteData : 0), write ? FileShare.None : FileShare.Read);
 
+    internal void VerifyRootWriteAccess()
+    {
+        using var writable = OpenHandle(chain[^2].Handle, Path.GetFileName(PathName), ListDirectory | Traverse | WriteData,
+            DirectoryFile, FileShare.ReadWrite);
+        var info = WslTestStorage.ReadInformation(writable);
+        if (Identity(info) != chain[^1].Id || (info.Attributes & FileAttributes.ReparsePoint) != 0)
+        {
+            throw new SecurityException("The writable directory no longer matches the selected object.");
+        }
+    }
+
     private void AddDirectory(string component)
     {
         // Excluding share-delete keeps each opened directory in place for this operation.

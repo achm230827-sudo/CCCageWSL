@@ -1,0 +1,41 @@
+Desktop Runtime 10.0.15
+PASS independent WSL baseline product-running=False tick=6 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS independent WSL after-import product-running=False tick=21 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS initial product stopped {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS start refused while product resource is in use {"EnvironmentValue":"故障","NetworkValue":"故障","CommandNotice":"操作失败，请查看故障说明。","NetworkDetail":"产品资源被其他操作占用。操作结束后可恢复。"}
+PASS independent WSL rejected-start product-running=False tick=38 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS recovery validates isolation before running {"OperationValue":"恢复环境","NetworkValue":"离线"}
+PASS recovered from refused start {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS operation recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL first-recovery product-running=True tick=54 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS host reported accepted for recover
+PASS repeat recovery when healthy {"CommandNotice":"当前没有需要恢复的故障。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS repeat start {"CommandNotice":"环境已在运行。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS repeat start kept the same generation
+PASS normal stop {"CommandNotice":"环境已停止，已保存的项目和配置保留。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS independent WSL normal-stop product-running=False tick=73 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS repeat stop {"CommandNotice":"环境已经停止。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS start verifies while offline {"OperationValue":"启动环境","EnvironmentValue":"启动中","NetworkValue":"离线"}
+PASS host reported busy for start
+PASS normal start {"CommandNotice":"环境已启动。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS normal start verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL normal-start product-running=True tick=97 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS management host loss {"NetworkValue":"未知","HostLink":"宿主状态不可用"}
+PASS independent WSL manager-lost product-running=True tick=102 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS running generation has no verified attachment after host restart {"NetworkDetail":"宿主无法确认受管环境及出口状态。","EnvironmentValue":"故障","NetworkValue":"故障"}
+PASS verified cleanup and recovery of a still-running generation {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS manager recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL manager-recovered product-running=True tick=142 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS external loss of product guard {"NetworkDetail":"受管会话失联。请恢复环境并重新验证。","EnvironmentValue":"故障","NetworkValue":"故障"}
+PASS independent WSL guard-lost product-running=False tick=151 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS fault requires explicit recovery {"CommandNotice":"环境需要通过恢复操作重新核验。","EnvironmentValue":"故障"}
+PASS guard recovery stays offline during validation {"OperationValue":"恢复环境","NetworkValue":"离线"}
+PASS new generation after guard loss {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS guard recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL guard-recovered product-running=True tick=172 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS final product stop {"CommandNotice":"环境已停止，已保存的项目和配置保留。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS retained workspace.conf SHA256=3B2DB79B728376FFF524B2176D7942FCBA3B98DE4854B1D72CCD2C0C91425C77
+PASS retained project.txt SHA256=4A0117CCB0B0839749BE50E956ECE37A7653FA7C842C0D4414E3B38C60B90C5C
+PASS Windows source unchanged and product receipt released
+PASS independent WSL after-export product-running=False tick=198 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

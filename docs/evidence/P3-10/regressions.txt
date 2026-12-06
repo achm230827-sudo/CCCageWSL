@@ -1,0 +1,29 @@
+P3-10 related regressions
+2026-12-06 Asia/Shanghai
+PowerShell parser passed for all eight modified fixture and runner scripts.
+The first Projects run reached the directory mode picker after the replacement-root refusal and timed out in UI Automation. An independent rerun completed.
+
+P3-06 project entries and directory grants (Test-Workbench.ps1 -Projects, 50 PASS records)
+PASS actual Linux child read retained project contents after restart
+PASS persisted Windows selection and read-only authorization revalidated after host restart
+PASS same-name substitute rejected during startup revalidation {"NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。","EnvironmentValue":"故障","NetworkValue":"故障"}
+PASS revoked Windows ACL made the read-write startup fail closed {"NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。","EnvironmentValue":"故障","NetworkValue":"故障"}
+
+P3-07 isolated Firefox (Test-Workbench.ps1 -Browser, 29 PASS records)
+PASS viewer close gracefully exited Firefox and reaped its process and display scope
+PASS browser profile was retained after closing and reopening
+PASS actual Firefox with proxy disabled could not reach the direct fixture target
+
+P3-08 synthetic Claude authorization (Test-Workbench.ps1 -Claude, 26 PASS records)
+PASS official native CLI 2.1.332
+PASS Firefox completed private loopback callback and synthetic CLI state persisted
+PASS new PTY retained the synthetic Linux-only profile
+PASS no fixture credential canary in management diagnostics
+
+P3-09 background PTY and targeted stop (Test-Workbench.ps1 -Background, 44 PASS records)
+PASS same foreground task progressed after closing the panel
+PASS original terminal was detached before Linux exited {"TerminalValue":"终端会话在后台运行"}
+
+All runs above and the P3-10 acceptance had the same before/after WSL registration, state and host settings snapshot.
+SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+The two enrolled fixtures and the pre-existing default Debian distribution were Stopped, WSL 2.

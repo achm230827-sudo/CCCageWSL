@@ -6,6 +6,7 @@ using System.Security;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text.Json;
+using CCCageWSL.Management;
 
 namespace CCCageWSL.Host;
 
@@ -36,12 +37,101 @@ internal static class WslTestDistribution
     public static Task<int> RunProjectAsync(string operation, string id, string? archive = null) =>
         RunAsync("project", "normal", control: false, project: new ProjectRequest(operation, id, archive));
 
+    internal static async Task<int> PrepareBrowserAsync()
+    {
+        try
+        {
+            return await WithWorkbenchLifecycleAsync(lifecycle => lifecycle.PrepareBrowserAsync());
+        }
+        catch (Exception error) when (error is IOException or SecurityException or UnauthorizedAccessException
+            or InvalidOperationException or OperationCanceledException or Win32Exception)
+        {
+            Console.Error.WriteLine(error.Message);
+            return 1;
+        }
+    }
+
+    internal static async Task<int> PrepareClaudeAsync()
+    {
+        try
+        {
+            return await WithWorkbenchLifecycleAsync(lifecycle => lifecycle.PrepareClaudeAsync());
+        }
+        catch (Exception error) when (error is IOException or SecurityException or UnauthorizedAccessException
+            or InvalidOperationException or OperationCanceledException or Win32Exception)
+        {
+            Console.Error.WriteLine(error.Message);
+            return 1;
+        }
+    }
+
     internal static Task<int> RunBusinessFixtureAsync(
         MihomoGateway gateway, IPEndPoint echo, CancellationToken cancellation, WslEgressFixture egress) =>
         RunAsync("business-fixture", "normal", control: false, new BusinessFixture(gateway, echo, cancellation, egress));
 
     internal static Task<int> RunDirectoryFixtureAsync(WslDirectoryFixture fixture, CancellationToken cancellation) =>
         RunAsync("directory-fixture", "normal", control: false, directory: fixture, cancellation: cancellation);
+
+    internal static async Task<TResult> WithWorkbenchLifecycleAsync<TResult>(Func<WslTestLifecycle, Task<TResult>> operation)
+    {
+        string repository = Directory.GetCurrentDirectory();
+        if (!File.Exists(Path.Combine(repository, "CCCageWSL.slnx")))
+        {
+            throw new SecurityException("Open the management host from the product repository.");
+        }
+
+        var owner = ManagementIdentity.ReadCurrentHost().User;
+        string runtime = Path.GetFullPath(Path.Combine(repository, RuntimeDirectory));
+        using var resourceLock = LockResource(runtime, owner, mayPrepare: false);
+        string recordPath = Path.Combine(runtime, RecordName);
+        WslTestStorage.CheckPath(recordPath);
+        var record = ReadRecord(recordPath, owner);
+        using var image = OpenVerifiedImage(runtime, record);
+        return await operation(OpenLifecycle(repository, runtime, WorkloadName(record), record, owner));
+    }
+
+    internal static async Task<WorkbenchObservation> ReadWorkbenchObservationAsync(CancellationToken cancellation)
+    {
+        try
+        {
+            string repository = Directory.GetCurrentDirectory();
+            if (!File.Exists(Path.Combine(repository, "CCCageWSL.slnx")))
+            {
+                return new(WorkbenchEnvironment.Fault);
+            }
+
+            string runtime = Path.GetFullPath(Path.Combine(repository, RuntimeDirectory));
+            WslTestStorage.CheckPath(runtime);
+            try { _ = File.GetAttributes(runtime); }
+            catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return new(WorkbenchEnvironment.Stopped);
+            }
+
+            var owner = ManagementIdentity.ReadCurrentHost().User;
+            WslTestStorage.OpenDirectory(runtime, owner, create: false);
+            string recordPath = Path.Combine(runtime, RecordName);
+            WslTestStorage.CheckPath(recordPath);
+            var record = ReadRecord(recordPath, owner);
+            if (record.Registration is not { } registration)
+            {
+                return new(WorkbenchEnvironment.Stopped);
+            }
+
+            string name = WorkloadName(record);
+            string installPath = Path.Combine(runtime, "distro");
+            VerifyOwnership(registration, installPath, name, owner);
+            bool running = (await WslHost.ListNamesAsync(runningOnly: true, cancellation)).Contains(name);
+            VerifyOwnership(registration, installPath, name, owner);
+            // The read-only host has no live guard or egress permit for a fixture launched elsewhere.
+            return new(running ? WorkbenchEnvironment.Fault : WorkbenchEnvironment.Stopped);
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or SecurityException
+            or Win32Exception or JsonException or InvalidOperationException or TimeoutException or ArgumentException)
+        {
+            return new(WorkbenchEnvironment.Fault);
+        }
+    }
 
     private static async Task<int> RunAsync(
         string operation, string check, bool control, BusinessFixture? business = null, ProjectRequest? project = null,
@@ -69,11 +159,7 @@ internal static class WslTestDistribution
             string relativeDirectory = control ? ControlDirectory : RuntimeDirectory;
             string runtime = Path.GetFullPath(Path.Combine(repository, relativeDirectory));
             bool mayPrepare = operation is "prepare" or "provision";
-            WslTestStorage.OpenDirectory(runtime, owner, create: mayPrepare);
-            string lockPath = Path.Combine(runtime, "resource.lock");
-            WslTestStorage.CheckPath(lockPath);
-            using var resourceLock = new FileStream(lockPath, mayPrepare ? FileMode.OpenOrCreate : FileMode.Open,
-                FileAccess.ReadWrite, FileShare.None);
+            using var resourceLock = LockResource(runtime, owner, mayPrepare);
             string recordPath = Path.Combine(runtime, RecordName);
             WslTestStorage.CheckPath(recordPath);
             var record = File.Exists(recordPath)
@@ -81,14 +167,9 @@ internal static class WslTestDistribution
                 : !mayPrepare ? throw new InvalidOperationException("The WSL fixture is not registered.")
                 : PrepareImage(repository, runtime, recordPath, owner);
 
-            string name = control ? ControlName(record) : $"CCCageWSL-P1-Test-{record.ResourceId:N}";
+            string name = control ? ControlName(record) : WorkloadName(record);
             string fixturePath = GetFixturePath(runtime, record.ResourceId);
-            WslTestStorage.CheckPath(fixturePath);
-            using var image = File.OpenRead(fixturePath);
-            if (Convert.ToHexString(SHA256.HashData(image)) != record.FixtureSha256)
-            {
-                throw new InvalidDataException("The prepared WSL fixture did not match its recorded SHA-256.");
-            }
+            using var image = OpenVerifiedImage(runtime, record);
 
             if (operation == "prepare")
             {
@@ -118,10 +199,7 @@ internal static class WslTestDistribution
             }
             if (project is not null || business is not null || directory is not null || operation is "start" or "start-offline" or "stop")
             {
-                var target = record.Registration
-                    ?? throw new InvalidOperationException("The prepared WSL fixture has not been registered.");
-                var lifecycle = new WslTestLifecycle(repository, runtime, name, record.ResourceId, target.Id,
-                    () => VerifyOwnership(target, installPath, name, owner));
+                var lifecycle = OpenLifecycle(repository, runtime, name, record, owner);
                 if (project is not null)
                 {
                     string state = await RunProjectAsync(lifecycle, project);
@@ -203,6 +281,47 @@ internal static class WslTestDistribution
     }
 
     private static string ControlName(ResourceRecord record) => $"CCCageWSL-P1-05-Control-{record.ResourceId:N}";
+
+    private static string WorkloadName(ResourceRecord record) => $"CCCageWSL-P1-Test-{record.ResourceId:N}";
+
+    private static FileStream LockResource(string runtime, SecurityIdentifier owner, bool mayPrepare)
+    {
+        WslTestStorage.OpenDirectory(runtime, owner, create: mayPrepare);
+        string lockPath = Path.Combine(runtime, "resource.lock");
+        WslTestStorage.CheckPath(lockPath);
+        return new FileStream(lockPath, mayPrepare ? FileMode.OpenOrCreate : FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    private static FileStream OpenVerifiedImage(string runtime, ResourceRecord record)
+    {
+        string fixturePath = GetFixturePath(runtime, record.ResourceId);
+        WslTestStorage.CheckPath(fixturePath);
+        var image = File.OpenRead(fixturePath);
+        try
+        {
+            if (Convert.ToHexString(SHA256.HashData(image)) != record.FixtureSha256)
+            {
+                throw new InvalidDataException("The prepared WSL fixture did not match its recorded SHA-256.");
+            }
+            return image;
+        }
+        catch
+        {
+            image.Dispose();
+            throw;
+        }
+    }
+
+    private static WslTestLifecycle OpenLifecycle(
+        string repository, string runtime, string name, ResourceRecord record, SecurityIdentifier owner)
+    {
+        var target = record.Registration
+            ?? throw new InvalidOperationException("The prepared WSL fixture has not been registered.");
+        string installPath = Path.Combine(runtime, "distro");
+        WslTestStorage.CheckPath(installPath);
+        return new WslTestLifecycle(repository, runtime, name, record.ResourceId, target.Id,
+            () => VerifyOwnership(target, installPath, name, owner));
+    }
 
     private static WslTestControl OpenControl(string repository, string runtime, ResourceRecord record, SecurityIdentifier owner)
     {

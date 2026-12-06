@@ -1,0 +1,70 @@
+P3-06 | 2026-12-03 Asia/Shanghai | WPF 与受管终端本机验收
+验收使用合成数据，已去掉临时项目标识。
+
+Desktop Runtime 10.0.15
+PASS independent WSL baseline held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS start from stopped {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS created selected Linux project {"SelectedProject":"当前项目  Linux · p306-test-project · /project","ProjectNotice":"已选择项目。启动环境后可从终端进入。"}
+PASS project environment started under the verified guard {"NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS opened native terminal for Linux project
+PASS Linux PTY entered the persisted ext4 project as UID 20001
+PASS targeted stop closed only the product environment {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS selected the existing Linux project by its explicit ID {"SelectedProject":"当前项目  Linux · p306-test-project · /project","ProjectNotice":"已选择项目。启动环境后可从终端进入。"}
+PASS project environment started under the verified guard {"NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS reopened native terminal for Linux project
+PASS actual Linux child read retained project contents after restart
+PASS independent WSL linux-project held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS targeted stop closed only the product environment {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS trusted repository is outside the project grant {"ProjectNotice":"宿主拒绝该项目或授权。请核对目录范围、当前权限及是否已有相同项目。"}
+PASS selected explicit read-only Windows original directory {"SelectedProject":"当前项目  Windows 原目录 · /share/files/main","ProjectNotice":"已选择项目。启动环境后可从终端进入。"}
+PASS project environment started under the verified guard {"NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS opened native terminal for Windows project
+PASS ordinary child read Windows original from its own current directory
+PASS read-only grant refused a write
+PASS ungranted sibling was unavailable from the terminal
+PASS ancestor grant could not expand the authorized primary scope {"ProjectNotice":"宿主拒绝该项目或授权。请核对目录范围、当前权限及是否已有相同项目。"}
+PASS granted a separate read-write directory while the terminal is attached {"ProjectNotice":"已单独授权附加目录。"}
+PASS existing file descriptor could read before revocation
+PASS live addition made only its explicit mapping available
+PASS actual Linux write changed the Windows original
+PASS Windows edit was visible immediately in the same terminal
+PASS independent WSL live-windows-share held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS separate live revoke took effect {"ProjectNotice":"已撤销附加目录的访问权限。"}
+PASS revocation stopped an existing handle, a new open and listing visibility
+PASS independent WSL after-revoke held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS targeted stop closed only the product environment {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS new host found the product stopped before revalidation {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS project environment started under the verified guard {"NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS persisted Windows selection and read-only authorization revalidated after host restart
+PASS native terminal reopened on revalidated Windows grant
+PASS only valid primary files were available after restart
+PASS targeted stop closed only the product environment {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS same-name substitute rejected during startup revalidation {"NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。","NetworkValue":"故障","EnvironmentValue":"故障"}
+PASS protected, original read-only and revoked files retained their expected contents
+PASS independent WSL failed-revalidation held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS explicitly authorized the original directory as a new read-write primary {"ProjectNotice":"已选择项目。启动环境后可从终端进入。"}
+PASS new explicit primary grant recovered the environment {"CommandNotice":"环境已恢复，等待出口重新验证。","NetworkValue":"离线","EnvironmentValue":"运行中"}
+PASS opened native terminal in the read-write primary
+PASS read-write primary created and renamed a Windows original
+PASS read-write terminal deletion affected the selected original
+PASS targeted stop closed only the product environment {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS revoked Windows ACL made the read-write startup fail closed {"NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。","NetworkValue":"故障","EnvironmentValue":"故障"}
+PASS fixture ACL was restored and no unauthorized mapping was activated
+PASS independent WSL after-acl-refusal held=1 TCP/UDP=4 DNS=4 product-hits=0
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+P306_FILE_CHANNEL generation=matched private-share=verified
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+P306_TERMINAL file mount namespace matched
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+P306_FILE_CHANNEL generation=matched private-share=verified
+P203_BACKEND uid=20002 gid=20002 noNewPrivs=1 nonTTY=1
+P306_FILE_CHANNEL generation=matched private-share=verified
+P306_TERMINAL file mount namespace matched
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+Workbench Start failed (WorkbenchProjectException, ProjectUnavailable).
+P306_TERMINAL file mount namespace matched
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+Workbench Start failed (WorkbenchProjectException, ProjectUnavailable).
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

@@ -127,6 +127,25 @@ internal static class WslDirectorySession
         }
     }
 
+    internal static async Task ServeWorkbenchAsync(Process backend, Guid resource, Guid generation, Guid challenge,
+        Guid main, Action verifyLaunch, DirectoryGrants grants, TaskCompletionSource<bool> ready, CancellationToken token)
+    {
+        Stream request = backend.StandardOutput.BaseStream;
+        Stream reply = backend.StandardInput.BaseStream;
+        await BeginAsync(request, reply, resource, generation, challenge, "P203", verifyLaunch, token);
+        ready.TrySetResult(true);
+        while (await BusinessChannel.ReadFrameAsync(request, token).WaitAsync(token) is { } frame)
+        {
+            if (frame.Kind != BusinessChannel.Kind.DirectoryRequest)
+            {
+                throw new IOException("The workbench file channel carried an unrelated frame.");
+            }
+            verifyLaunch();
+            await grants.RespondWorkbenchAsync(challenge, main, ReadRequest(frame.Body),
+                (decision, data) => ReplyAsync(reply, (byte)decision, data, token), token);
+        }
+    }
+
     private static async Task BeginAsync(Stream request, Stream reply, Guid resource, Guid generation, Guid challenge,
         string service, Action verifyLaunch, CancellationToken token)
     {
@@ -148,14 +167,17 @@ internal static class WslDirectorySession
         {
             request = request with { Operation = 0 };
         }
-        var decision = await grants.RespondAsync(request, (result, data) =>
-        {
-            var reply = new byte[1 + data.Length];
-            reply[0] = fixture.Mount ? (byte)result : result == DirectoryDecision.Allowed ? (byte)0 : (byte)1;
-            data.CopyTo(reply.AsMemory(1));
-            return BusinessChannel.WriteFrameAsync(replyStream, BusinessChannel.Kind.DirectoryReply, reply, token);
-        }, token);
+        var decision = await grants.RespondAsync(request, (result, data) => ReplyAsync(replyStream,
+            fixture.Mount ? (byte)result : result == DirectoryDecision.Allowed ? (byte)0 : (byte)1, data, token), token);
         return await fixture.Observe(grants, request, decision, token);
+    }
+
+    private static Task ReplyAsync(Stream stream, byte decision, ReadOnlyMemory<byte> data, CancellationToken token)
+    {
+        var reply = new byte[1 + data.Length];
+        reply[0] = decision;
+        data.CopyTo(reply.AsMemory(1));
+        return BusinessChannel.WriteFrameAsync(stream, BusinessChannel.Kind.DirectoryReply, reply, token);
     }
 
     private static DirectoryRequest ReadRequest(byte[] body)

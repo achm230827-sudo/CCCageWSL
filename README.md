@@ -44,7 +44,7 @@ if ((Get-FileHash -LiteralPath $yamlPackage -Algorithm SHA512).Hash -ine $yamlSh
 
 ## Windows 宿主管理通道
 
-在获准的 Windows 登录会话中运行以下命令。宿主在标准输出发布本次启动的 `pipeName` 和 `instanceId`。按 Ctrl+C 结束该宿主。
+在获准的 Windows 登录会话中运行以下命令。宿主在标准输出发布本次启动的 `pipeName`、`instanceId` 和 `processId`。按 Ctrl+C 结束该宿主。
 
 ```powershell
 & $dotnet run --project .\src\CCCageWSL.Host -c Release --no-build -- serve-management
@@ -59,6 +59,81 @@ if ((Get-FileHash -LiteralPath $yamlPackage -Algorithm SHA512).Hash -ine $yamlSh
 管道 ACL 仅授予宿主的 Windows 登录 SID 读写权限，并拒绝 `NETWORK`。读取请求后，服务端从同一管道的 Windows 客户端令牌核对用户 SID 和登录 SID。凭据和权限不取自请求内容。[命名管道访问控制](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipes) · [客户端令牌](https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-impersonatenamedpipeclient)
 
 本实例的 `status` 返回 `{"status":"offline"}`。身份无法验证、操作未获准或实例不匹配时返回 `{"error":"forbidden"}`，非法消息或参数返回 `{"error":"invalid_request"}`。Windows ACL 也可以在连接时直接拒绝访问。实际产品发行版绑定和普通 Linux 用户的通道验证由后续 P1 任务完成。[P1 任务表](docs/TASKS.md#p1-出口隔离原型)
+
+### 打开 WPF 控制面板
+
+保持上面的宿主管理进程运行。在同一 Windows 登录会话的另一 PowerShell 中进入仓库根目录，将该进程输出的整行 JSON 粘贴到 `$endpoint`。
+
+```powershell
+$dotnet = (Resolve-Path -LiteralPath '.artifacts/dotnet/dotnet.exe').Path
+$endpoint = '<宿主管理进程输出的 JSON>' | ConvertFrom-Json
+$env:DOTNET_ROOT_X64 = Split-Path -Parent $dotnet
+$panel = '.\src\CCCageWSL.Workbench\bin\Release\net10.0-windows\CCCageWSL.Workbench.exe'
+& $panel $endpoint.pipeName $endpoint.instanceId $endpoint.processId
+```
+
+面板通过 `workbench-status` 读取环境、网络、手选节点、终端和操作状态。没有可核验的宿主连接时状态显示为未知。关闭面板会退出该窗口。保持管理宿主运行，用同一宿主发布的连接信息重开面板即可查看当前状态。[P3-02 状态显示验收](docs/evidence/P3-02/README.md) · [P3-09 关窗与重连](docs/evidence/P3-09/README.md)
+
+启动、停止和恢复由同一个宿主管理进程执行，目标为当前仓库已登记的产品测试发行版。面板分别显示宿主受理和最终结果。重复操作会返回当前结果，重叠请求会收到忙碌。停止只处理该产品资源，保留已保存的项目与配置。恢复使用新代次重新检查隔离，当前生命周期入口保持业务出口离线，代理节点应用见 P3-05。可在交互式 Windows 会话运行 `Test-Workbench.ps1 -Lifecycle` 复现。[P3-03 验收与复现](docs/evidence/P3-03/README.md)
+
+### 导入订阅与应用节点
+
+准备固定版 Mihomo 与产品测试发行版，运行 `.\scripts\Build-WslFixture.ps1 -WorkbenchProxy` 后构建 Release。打开面板，在「订阅与节点」输入完整的 HTTPS 订阅地址并点击「导入」。宿主将地址保存在当前管理会话中，「更新」会重新读取同一地址。节点清单显示校验通过的订阅序号和协议，重新打开管理宿主后需重新导入。
+
+启动受管环境后，从清单手动选择一项并点击「应用节点」。面板先进入验证中，宿主确认所选代理的业务与 DNS 均可用后显示在线。导入、更新或应用失败时会关闭业务出口。成功更新只生成待应用清单，应用前需重新手选。一轮本机验收可运行 `Test-Workbench.ps1 -Proxy`，使用本地的合成 HTTPS 订阅与代理端点。[P3-05 验收与复现](docs/evidence/P3-05/README.md)
+
+### 打开受管终端
+
+准备本机测试发行版和固定版本的构建工具，然后在仓库根目录运行 `.\scripts\Build-WslFixture.ps1 -Terminal`。启动面板和受管环境，等面板显示「运行中」后点击「终端」。宿主同时只接纳一个终端会话及一个窗口，命令在受管 Linux PTY 中以普通用户运行。独立控制台标题为「CCCageWSL 受管终端」，支持调整窗口大小、Ctrl+C 和 `exit`。[P3-04 本机验收与复现](docs/evidence/P3-04/README.md)
+
+关闭终端窗口后，可信宿主继续持有 PTY，正在运行的任务可以继续。重新打开面板后点击「接回终端」，可接入原会话并查看近期输出。Linux 会话退出后，面板显示宿主报告的退出状态。点击「停止」会结束产品任务，释放终端会话及其私有临时目录，并保留已保存的项目和配置。[P3-09 验收与复现](docs/evidence/P3-09/README.md)
+
+### 选择项目与授权目录
+
+从仓库根目录运行 `.\scripts\Build-WslFixture.ps1 -Terminal -SharedDirectory` 并构建 Release。停止环境，在面板点击「项目」。Linux 持久项目使用小写字母、数字和连字符组成的项目 ID。创建或选择已有项目后，启动环境并打开终端，即可进入专用磁盘上的 `/project`。
+
+Windows 项目使用本地 NTFS 原目录。在「项目」中选择目录和访问模式，再点击「授权并选择主目录」。终端从 `/share/files/main` 进入。只读允许查看，读写可创建、修改、重命名和删除授权范围内的原文件。附加目录逐个确认，挂载位置显示在授权表中。运行中可以追加或撤销附加目录，撤销也会结束旧文件句柄的访问。再次启动时宿主核对目录对象和 Windows 权限。切换主项目需先停止环境。[P3-06 本机验收与复现](docs/evidence/P3-06/README.md)
+
+### 打开隔离浏览器
+
+在产品测试发行版停止时准备 Firefox 与 TigerVNC。先构建 Release，再运行以下命令。`-FetchPackages` 由 Windows 下载锁定包到本机缓存。依赖已备齐时可以省略该参数。准备程序复核包摘要，并在产品发行版内离线安装签名包。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -Browser -WorkbenchProxy
+.\scripts\Initialize-WorkbenchBrowser.ps1 -Dotnet $dotnet -FetchPackages
+```
+
+启动受管环境后点击「隔离浏览器」。窗口接收该代次的私有 Firefox 画面，地址栏输入和浏览器资料留在 Linux。外部业务和 DNS 使用面板中已验证的手选节点。要预览开发服务，请在受管终端启动服务，并在隔离浏览器中输入对应的 `http://127.0.0.1:<端口>/`。关闭浏览器窗口会退出该会话并保留独立资料。[P3-07 验收与复现](docs/evidence/P3-07/README.md)
+
+### 安装和登录 Claude Code
+
+首次使用时，先停止受管环境并构建 Release，再从仓库根目录执行以下命令。已备齐固定发布件时可省略 `-FetchPackages`。准备程序只在登记的产品发行版内安装 CLI 和运行依赖。
+
+```powershell
+.\scripts\Build-WslFixture.ps1 -Claude -WorkbenchProxy
+.\scripts\Initialize-WorkbenchClaude.ps1 -Dotnet $dotnet -FetchPackages
+```
+
+启动受管环境，手选节点并等待面板显示「在线」。打开「隔离浏览器」和「终端」，在受管终端运行 `claude auth login --claudeai`。CLI 会把授权页交给隔离 Firefox，由你在那里完成订阅登录。登录后可在同一终端运行 `claude auth status` 查看状态，或者运行 `claude` 开始会话。CLI 登录资料保存在受管 Linux 内的独立目录。P3-08 已通过本机夹具验收，本轮按用户决定跳过真实订阅登录。[P3-08 验收与复现](docs/evidence/P3-08/README.md) · [Claude Code CLI 参考](https://code.claude.com/docs/en/cli-reference)
+
+### 关窗、停止与数据保留
+
+| 操作 | 对任务和资料的影响 |
+| --- | --- |
+| 关闭面板或终端窗口 | 终端内的任务和 PTY 继续运行。重开面板后可查看宿主状态并接回原终端。 |
+| 关闭隔离浏览器窗口 | 退出本次 Firefox 和私有显示会话，保留隔离浏览器资料。 |
+| 停止环境 | 结束当前产品任务，释放终端、浏览器和共享会话。保留已保存的 Linux 项目、Windows 原文件、项目与目录授权配置、Claude 登录资料和浏览器资料。 |
+| 再次启动或故障恢复 | 启动新的受管代次，重新核验 Windows 目录对象及当前权限。业务出口等待手选节点通过业务和 DNS 验证。 |
+| 重置 | 清空明确选定的配置或资料范围，需要单独确认。 |
+| 删除 | 移除明确选定的产品资源，需要单独确认。Windows 共享原目录由用户自行管理。 |
+
+当前面板提供定向启停和故障恢复。重置和产品数据删除由独立的交付流程处理。使用 Windows 目录读写授权时，终端内的文件删除会直接作用于授权范围内的原文件。可运行 `Test-Workbench.ps1 -Persistence` 用合成资料验证正常停止和重启。[P3-10 验收与复现](docs/evidence/P3-10/README.md) · [安装与卸载任务](docs/TASKS.md#p4-性能与个人交付)
+
+### 查看本地诊断和导出 JSON
+
+在控制面板点击「本地诊断」，查看可信宿主的状态快照、组件版本与最近 64 条记录。记录包含启停和恢复结果，以及订阅、节点应用和产品会话或出口故障的原因。面板关闭期间宿主仍能记录出口故障，再打开面板后可以刷新查看。本次管理宿主结束时，其内存中的历史随之释放。
+
+点击「导出 JSON」并选择本地文件保存当前快照。报告只包含固定格式的版本、时间、状态、操作结果和错误码。订阅地址、代理节点详情、Claude 登录资料、项目路径和原始日志都在报告字段之外。[P3-11 验收与复现](docs/evidence/P3-11/README.md)
 
 ## WSL 2 测试发行版
 

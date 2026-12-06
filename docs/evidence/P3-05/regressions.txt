@@ -1,0 +1,353 @@
+# P3-05 同构建回归
+2026-12-03 Asia/Shanghai
+
+# Test-Host (62 PASS)
+PASS default startup (exit 0)
+PASS status command (exit 0)
+PASS unsupported command (exit 2)
+PASS extra argument (exit 2)
+PASS arbitrary fetch has no CLI entry (exit 2)
+PASS arbitrary lookup has no CLI entry (exit 2)
+PASS authorized status {"status":"offline"}
+PASS Windows pipe ACL permits only the logon SID and denies NETWORK
+PASS Windows anonymous token denied at pipe open
+PASS unverifiable client identity {"error":"forbidden"}
+PASS foreign instance {"error":"forbidden"}
+PASS unverifiable workbench caller {"error":"forbidden"}
+PASS foreign workbench instance {"error":"forbidden"}
+PASS foreign terminal instance {"error":"forbidden"}
+PASS unverifiable terminal caller {"error":"forbidden"}
+PASS foreign subscription import instance {"error":"forbidden"}
+PASS unverifiable subscription import caller {"error":"forbidden"}
+PASS subscription import forbids extra target {"error":"invalid_request"}
+PASS subscription refresh cannot supply a new address {"error":"invalid_request"}
+PASS proxy application requires a draft revision and a node number {"error":"invalid_request"}
+PASS foreign workbench-start {"error":"forbidden"}
+PASS unverifiable workbench-start {"error":"forbidden"}
+PASS extra target workbench-start {"error":"invalid_request"}
+PASS foreign workbench-stop {"error":"forbidden"}
+PASS unverifiable workbench-stop {"error":"forbidden"}
+PASS extra target workbench-stop {"error":"invalid_request"}
+PASS foreign workbench-recover {"error":"forbidden"}
+PASS unverifiable workbench-recover {"error":"forbidden"}
+PASS extra target workbench-recover {"error":"invalid_request"}
+PASS execute-windows-command {"error":"forbidden"}
+PASS set-egress-policy {"error":"forbidden"}
+PASS read-proxy-credentials {"error":"forbidden"}
+PASS fetch-subscription {"error":"forbidden"}
+PASS resolve-selected-node {"error":"forbidden"}
+PASS resolve-business-dns {"error":"forbidden"}
+PASS arbitrary bootstrap URL {"error":"invalid_request"}
+PASS arbitrary bootstrap name {"error":"invalid_request"}
+PASS missing parameter {"error":"invalid_request"}
+PASS extra identity parameter {"error":"invalid_request"}
+PASS duplicate operation {"error":"invalid_request"}
+PASS non-string instance ID {"error":"invalid_request"}
+PASS invalid instance ID {"error":"invalid_request"}
+PASS empty instance ID {"error":"invalid_request"}
+PASS padded instance ID {"error":"invalid_request"}
+PASS malformed JSON {"error":"invalid_request"}
+PASS trailing JSON {"error":"invalid_request"}
+PASS invalid Unicode escape {"error":"invalid_request"}
+PASS oversized message {"error":"invalid_request"}
+PASS unverifiable caller with arbitrary bootstrap URL {"error":"forbidden"}
+PASS invalid UTF-8 {"error":"invalid_request"}
+PASS maximum size message {"status":"offline"}
+PASS idle connection closed at the server deadline
+PASS authorized status after denials and timeout {"status":"offline"}
+PASS verified status round-trip, credentials and server excluded
+PASS rejected online without verification
+PASS rejected online without a selected node
+PASS rejected stopped environment marked online
+PASS rejected foreign status response
+PASS rejected unsupported network state
+PASS rejected missing verification flag
+PASS rejected duplicate verification flag
+PASS rejected truncated snapshot
+
+# Test-ProxyImport (64 PASS)
+PASS local full YAML imports only typed standalone nodes
+PASS subscription UTF-8 BOM, IPv4, IDN and boundary ports
+PASS flow document, arbitrary key order and quoted decimal port
+PASS local chain rejection after a valid node is atomic
+PASS empty document
+PASS malformed YAML
+PASS malformed Unicode escape
+PASS sequence at document root
+PASS URI subscription payload
+PASS proxy provider cannot supply nodes
+PASS wrong type for proxies
+PASS empty proxies list
+PASS unsupported-only list
+PASS scalar proxy item
+PASS duplicate top-level key
+PASS duplicate node field
+PASS case-insensitive duplicate names
+PASS missing password
+PASS missing type
+PASS empty password
+PASS null password
+PASS structured password
+PASS unsupported cipher
+PASS ambiguous UDP boolean
+PASS TLS certificate verification required
+PASS unsupported Trojan transport
+PASS invalid TLS SNI
+PASS unknown per-node option
+PASS node-level plugin
+PASS root merge key
+PASS node merge key
+PASS node alias
+PASS anchored proxies list
+PASS explicit scalar tag
+PASS multiple YAML documents
+PASS deep ignored configuration
+PASS too many YAML proxy entries
+PASS invalid port 0
+PASS invalid port 65536
+PASS invalid port 100000
+PASS invalid port 0x1bb
+PASS invalid port 0443
+PASS invalid port -443
+PASS invalid port 443.0
+PASS invalid endpoint https://ss.p106.example
+PASS invalid endpoint ss.p106.example:8388
+PASS invalid endpoint 192.0.2
+PASS invalid endpoint [fe80::1%7]
+PASS invalid endpoint 999.192.0.2
+PASS invalid endpoint [2001:db8::12]:443
+PASS invalid endpoint 2001:db8::12/64
+PASS reserved name direct
+PASS reserved name COMPATIBLE
+PASS reserved name Global
+PASS invalid UTF-8
+PASS exact YAML byte limit and one byte over
+PASS 56 proxy import cases
+PASS local file preview (2 nodes, 2 skipped, no raw fields)
+PASS subscription bytes on stdin preview (2 nodes, 0 skipped, no raw fields)
+PASS local chained node (chained_proxy, exit 1)
+PASS subscription chained node (chained_proxy, exit 1)
+PASS missing local file (file_read_failed, exit 1)
+PASS UNC source (local_file_required, exit 1)
+PASS subscription URL argument denied (exit 2)
+
+# Test-BootstrapNetwork (16 PASS)
+PASS native Windows route inspection and loopback rejection
+PASS exact HTTPS GET with fixture TLS identity and node-only import
+PASS manually selected node alone is resolved and pinned in Mihomo YAML
+PASS literal needs no DNS and absent or stale selections make no request
+PASS foreign and fabricated grants and Windows anonymous calls have no network access
+PASS invalid URL schemes, authority, credentials, scoped literals and changed path rejected
+PASS relative, cross-host and protected redirects denied until an explicit new grant
+PASS wrong hostname and untrusted certificate fail before HTTP
+PASS encoded, oversized and invalid YAML responses cannot produce a node catalog
+PASS special, mapped, scoped and local names or literal targets denied
+PASS changed DNS and mixed external plus protected answers are denied before connecting
+PASS explicit host routes and unavailable route state fail closed
+PASS route revalidation prevents a dial or request on a newly protected route
+PASS empty, failed or cancelled DNS does not dial a fallback
+PASS checked HTTPS IPv6 literal uses its certificate IP identity without DNS
+PASS 15 bootstrap scenarios, 21 fixture lookups, 13 bounded dials, 10 HTTPS requests
+
+# Test-MihomoConfig (44 PASS)
+PASS pinned Mihomo archive and executable (513EC525D782E29E00DD92B25F25623B3811A9B2FC5C51D95E1190BCC7FA0D3C)
+PASS Shadowsocks is the only outbound, source directives are discarded
+PASS Trojan literal IPv6, SNI and UDP-disabled rejection rule
+PASS bound hostname, original TLS name, IPv6 DoH and quoted credential
+PASS generated controller and business credentials remain independent and out of summaries
+PASS exact generated bytes verified
+PASS a prior generation cannot pass verification for the current one
+PASS refused implicit DIRECT without any rules
+PASS refused implicit DIRECT when the UDP-capable REJECT tail is absent
+PASS refused explicit DIRECT
+PASS refused direct mode
+PASS refused global mode
+PASS refused COMPATIBLE route
+PASS refused filtered empty group with implicit fallback
+PASS refused filtered empty group with explicit DIRECT fallback
+PASS refused missing rule reference
+PASS refused chained outbound reference
+PASS refused DNS upstream without the selected proxy
+PASS refused DNS unknown route
+PASS refused DNS system fallback
+PASS refused empty controller CORS origins
+PASS refused non-loopback controller
+PASS empty list produces no configuration
+PASS a manually selected node is required
+PASS deleting the selected node cannot select the remaining node
+PASS a replacement with the same name cannot inherit selection
+PASS another node's approved address cannot be used
+PASS missing endpoint binding fails
+PASS approved endpoint port mismatch fails
+PASS approved endpoint literal address mismatch fails
+PASS network policy rejects a loopback proxy endpoint
+PASS unusable DNS cannot open a fallback
+PASS conflicting listener ports produce no configuration
+PASS unsupported protocol produces no configuration
+PASS serialization failure produces no configuration
+PASS 34 controlled configuration cases
+PASS Mihomo -t generated Shadowsocks (exit 0)
+PASS Mihomo -t generated Trojan IPv6 (exit 0)
+PASS Mihomo -t generated Trojan with hostname and Unicode credential (exit 0)
+PASS Mihomo -t implicit DIRECT when the UDP-capable REJECT tail is absent (exit 0)
+PASS Mihomo -t COMPATIBLE route (exit 0)
+PASS Mihomo -t filtered empty group with implicit fallback (exit 0)
+PASS Mihomo -t missing rule reference (exit 1)
+PASS Mihomo configuration checks left the test home empty
+
+# Test-MihomoRuntime (10 PASS)
+PASS independent echo canary observed the direct positive control
+PASS v1.19.34 applied A, verified live controller and transferred through peer A only
+PASS unauthorized controller read/write, SOCKS, Windows token, private home and process handles denied
+PASS explicit B replaced A, closed old flow/listeners and rejected old business credential
+PASS controller collision retired the old flow and partial core, issued no gateway, and sent no credentials to the other listener
+PASS stopped selected peer blocked new business without switching to healthy B or going direct
+PASS targeted stop closed only the owned core and preserved the independent peer
+PASS pinned core rejected truncated configuration without binding either listener
+PASS normal application verified the owned core and revoked it on invalid selection
+PASS canary connections direct-control=1 peer-A=2 peer-B=1 other=0
+
+# workbench-status (17 PASS)
+PASS unattached startup {"HostLink":"宿主未连接","NetworkValue":"未知"}
+PASS production host {"HostLink":"宿主已连接","EnvironmentValue":"停止","NetworkValue":"离线","NodeValue":"未选择","OperationValue":"待命"}
+PASS panel closes independently
+PASS different server process {"HostLink":"宿主状态不可用","NetworkValue":"未知"}
+PASS stopped {"EnvironmentValue":"停止","NetworkValue":"离线","OperationValue":"待命"}
+PASS starting {"EnvironmentValue":"启动中","NetworkValue":"离线","OperationValue":"启动环境"}
+PASS verifying {"EnvironmentValue":"运行中","NetworkValue":"验证中","OperationValue":"验证出口"}
+PASS online {"EnvironmentValue":"运行中","NetworkValue":"在线","OperationValue":"待命","NodeValue":"测试节点 A","NodeProtocol":"Shadowsocks"}
+PASS offline {"EnvironmentValue":"运行中","NetworkValue":"离线","OperationValue":"待命"}
+PASS fault {"EnvironmentValue":"运行中","NetworkValue":"故障","OperationValue":"需要处理","NetworkDetail":"业务 DNS 不可用。宿主已关闭业务出口。"}
+PASS recovering {"EnvironmentValue":"运行中","NetworkValue":"验证中","OperationValue":"验证出口"}
+PASS environment-fault {"EnvironmentValue":"故障","NetworkValue":"故障","OperationValue":"需要处理","NodeValue":"未知"}
+PASS fresh verification {"NetworkValue":"在线"}
+PASS online snapshot expired {"OperationValue":"等待宿主状态","NetworkValue":"未知"}
+PASS fresh response after timeout {"NetworkValue":"在线"}
+PASS management process exited {"HostLink":"宿主状态不可用","NetworkValue":"未知","EnvironmentValue":"未知","NodeValue":"未知"}
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+# workbench-lifecycle (38 PASS)
+PASS independent WSL baseline product-running=False tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS independent WSL after-import product-running=False tick=10 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS initial product stopped {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS start refused while product resource is in use {"EnvironmentValue":"故障","NetworkValue":"故障","CommandNotice":"操作失败，请查看故障说明。","NetworkDetail":"产品资源被其他操作占用。操作结束后可恢复。"}
+PASS independent WSL rejected-start product-running=False tick=21 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS recovered from refused start and stayed offline {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS operation recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL first-recovery product-running=True tick=31 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS host reported accepted for recover
+PASS repeat recovery when healthy {"CommandNotice":"当前没有需要恢复的故障。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS repeat start {"CommandNotice":"环境已在运行。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS repeat start kept the same generation
+PASS normal stop {"CommandNotice":"环境已停止，已保存的项目和配置保留。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS independent WSL normal-stop product-running=False tick=46 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS repeat stop {"CommandNotice":"环境已经停止。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS host reported accepted for start
+PASS host reported busy for start
+PASS normal start {"CommandNotice":"环境已启动。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS normal start verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL normal-start product-running=True tick=56 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS management host loss {"NetworkValue":"未知","HostLink":"宿主状态不可用"}
+PASS independent WSL manager-lost product-running=True tick=61 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS running generation has no verified attachment after host restart {"NetworkDetail":"宿主无法确认受管环境及出口状态。","EnvironmentValue":"故障","NetworkValue":"故障"}
+PASS verified cleanup and recovery of a still-running generation {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS manager recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL manager-recovered product-running=True tick=77 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS external loss of product guard {"NetworkDetail":"受管会话失联。请恢复环境并重新验证。","EnvironmentValue":"故障","NetworkValue":"故障"}
+PASS independent WSL guard-lost product-running=False tick=82 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS fault requires explicit recovery {"CommandNotice":"环境需要通过恢复操作重新核验。","EnvironmentValue":"故障"}
+PASS new generation after guard loss stayed offline {"CommandNotice":"环境已恢复，等待出口重新验证。","EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS guard recovery verified owner, distinct namespaces, UID/GID maps, zero capabilities, NoNewPrivs=1, seccomp=2 and null stdio
+PASS independent WSL guard-recovered product-running=True tick=92 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS final product stop {"CommandNotice":"环境已停止，已保存的项目和配置保留。","EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS retained workspace.conf SHA256=3B2DB79B728376FFF524B2176D7942FCBA3B98DE4854B1D72CCD2C0C91425C77
+PASS retained project.txt SHA256=4A0117CCB0B0839749BE50E956ECE37A7653FA7C842C0D4414E3B38C60B90C5C
+PASS Windows source unchanged and product receipt released
+PASS independent WSL after-export product-running=False tick=102 held=1 TCP/UDP=4 DNS=4 product-hits=0 config-and-namespace=matched
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+# workbench-terminal (43 PASS)
+PASS independent WSL before-launch tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS stopped generation refused terminal admission
+PASS initial environment stopped {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS guarded product started {"NetworkValue":"离线","EnvironmentValue":"运行中","CommandNotice":"环境已启动。"}
+PASS wrong ticket closed dedicated terminal channel
+PASS owned native console reached Linux shell
+PASS second terminal refused while first attached
+PASS independent WSL first-terminal tick=26 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS UTF-8 input and output
+PASS real ordinary Linux user UID=20001 GID=20001
+PASS private assigned slave /dev/pts/0
+PASS terminal joined the verified product network
+PASS ordinary Linux child process
+PASS CapInh empty in Linux child
+PASS CapPrm empty in Linux child
+PASS CapEff empty in Linux child
+PASS CapBnd empty in Linux child
+PASS CapAmb empty in Linux child
+PASS child cannot gain privileges
+PASS child seccomp remains enforced
+PASS Linux terminal has no Windows shell entry
+PASS safe VT display output
+PASS guest OSC was discarded
+PASS initial viewport reached Linux rows=30 cols=120
+PASS resize updated Linux PTY rows=27 cols=115
+PASS foreground Linux job started
+PASS native Ctrl+C interrupted Linux foreground job status=130
+PASS independent WSL interactive tick=33 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS trusted Linux exit code reached panel {"CommandNotice":"终端已结束，退出状态 37。"}
+PASS new session after normal terminal exit
+PASS Linux status 125 remained a Linux result {"CommandNotice":"终端已结束，退出状态 125。"}
+PASS new session before client loss
+PASS Linux command live before client loss
+PASS independent WSL client-disconnected tick=50 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new session after lost client
+PASS lost terminal scope was retired
+PASS product stop closed attached terminal with native result 256 {"NetworkValue":"离线","EnvironmentValue":"停止"}
+PASS independent WSL after-product-stop tick=65 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new guarded generation remained offline {"NetworkValue":"离线","EnvironmentValue":"运行中","CommandNotice":"环境已启动。"}
+PASS terminal attached before management host loss
+PASS management host loss closed the terminal with native result 256 {"HostLink":"宿主状态不可用","NetworkValue":"未知"}
+PASS independent WSL after-host-loss tick=84 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4
+
+# egress-permit (26 PASS)
+PASS offline, missing control, revision mismatch, invalid instance and absent channel denied
+PASS delayed verification rejects TCP/DNS, stale results discarded, wrong DNS denied, old streams retired
+PASS gateway opened=1 denied=0 toPeer=131072 fromPeer=131080
+PASS business DNS replies=0
+PASS permit revoked fault=ConfigurationChanged revokedMs=168 guestMs=2907
+PASS recovering with the alternate node is denied
+PASS ConfigurationChanged closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS gateway opened=1 denied=0 toPeer=131072 fromPeer=131080
+PASS business DNS replies=0
+PASS permit revoked fault=CoreExited revokedMs=1 guestMs=2899
+PASS CoreExited closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS gateway opened=1 denied=0 toPeer=131072 fromPeer=131080
+PASS business DNS replies=0
+PASS permit revoked fault=ChannelDisconnected revokedMs=25 guestMs=2899
+PASS ChannelDisconnected closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS gateway opened=1 denied=0 toPeer=131072 fromPeer=131080
+PASS business DNS replies=0
+PASS permit revoked fault=ControlLost revokedMs=1485 guestMs=4386
+PASS control heartbeat alone does not reopen egress
+PASS ControlLost closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS gateway opened=1 denied=0 toPeer=131072 fromPeer=131080
+PASS business DNS replies=0
+PASS permit revoked fault=Unknown revokedMs=17 guestMs=2928
+PASS Unknown closed the live TCP and DoH sockets and discarded the late DNS reply
+PASS five live faults, four explicit same-node recoveries, alternate used only by its positive control
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+
+# egress-dns-fault (5 PASS)
+PASS gateway opened=1 denied=0 toPeer=131072 fromPeer=131080
+PASS business DNS replies=1
+PASS permit revoked fault=DnsUnavailable revokedMs=4 guestMs=7038
+PASS DNS outage closed the held TCP and DNS and denied fresh requests from workload and child
+PASS project WSL fixtures stopped and WSL listing matches the baseline
+
+# Final WSL baseline
+Debian: default, Stopped, WSL 2
+Product and independent acceptance distributions: Stopped, WSL 2
+PASS host registrations, settings and services SHA256=1FB935EA1917E8D35C52F6559E8108C7CA6D20E929EDEB1BDE1FFA5B7A8F754C
+PASS no active product or control receipt

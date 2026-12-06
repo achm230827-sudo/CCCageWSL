@@ -39,6 +39,10 @@ check_project_tree() {
 
 transfer_project() {
     select_project "$1"
+    if [ "$mode" = project-check ]; then
+        check_project_tree
+        return
+    fi
     if [ "$mode" = project-export ]; then
         check_project_tree
         cd "$project_tree"

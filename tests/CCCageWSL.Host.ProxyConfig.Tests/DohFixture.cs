@@ -18,6 +18,7 @@ internal sealed class DohFixture : IAsyncDisposable
     private readonly CancellationTokenSource stop = new();
     private readonly Task accept;
     private readonly WslHostRouteProbe? hostRoute;
+    private readonly bool allowUnlisted;
     private PendingReply? pending;
     private int unavailable;
 
@@ -29,9 +30,10 @@ internal sealed class DohFixture : IAsyncDisposable
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    internal DohFixture(X509Certificate2 certificate, ushort redirectPort = 0, WslHostRouteProbe? hostRoute = null)
+    internal DohFixture(X509Certificate2 certificate, ushort redirectPort = 0, WslHostRouteProbe? hostRoute = null, bool allowUnlisted = false)
     {
         this.hostRoute = hostRoute;
+        this.allowUnlisted = allowUnlisted;
         accept = ServeAsync(certificate, redirectPort);
     }
 
@@ -76,8 +78,15 @@ internal sealed class DohFixture : IAsyncDisposable
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                 deadline.CancelAfter(TimeSpan.FromSeconds(5));
                 using var tls = new SslStream(new NetworkStream(peer, ownsSocket: false));
-                await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, deadline.Token);
-                await HandleAsync(tls, pid, redirectPort, deadline.Token);
+                try
+                {
+                    await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, deadline.Token);
+                    await HandleAsync(tls, pid, redirectPort, deadline.Token);
+                }
+                catch (EndOfStreamException)
+                {
+                    // Revoking a generation can close a peer during TLS or before its request is complete.
+                }
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
@@ -160,6 +169,10 @@ internal sealed class DohFixture : IAsyncDisposable
         {
             "ordinary.p111.test" or "tcp.p111.test" or "alternate-control.p111.test" or "lease-check.p112.test" when question.Type == DnsWire.A
                 => DnsWire.Reply(question, [ExternalV4]),
+            "origin.p307.test" or "assets.p307.test" or "closed.p307.test" when question.Type is DnsWire.A or DnsWire.Aaaa
+                => DnsWire.Reply(question, question.Type == DnsWire.A ? [ExternalV4] : []),
+            "signin.p308.test" or "api.p308.test" when allowUnlisted && question.Type is DnsWire.A or DnsWire.Aaaa
+                => DnsWire.Reply(question, question.Type == DnsWire.A ? [ExternalV4] : []),
             "alias.p111.test" when question.Type == DnsWire.A => AliasAnswer(question),
             "v6.p111.test" when question.Type == DnsWire.Aaaa => DnsWire.Reply(question, [ExternalV6]),
             "mixed.p111.test" when question.Type == DnsWire.A => DnsWire.Reply(question, [ExternalV4, IPAddress.Parse("192.168.20.10")]),
@@ -178,6 +191,7 @@ internal sealed class DohFixture : IAsyncDisposable
             "proxy.p111.test" or "crossfamily.p111.test" when question.Type == DnsWire.A => DnsWire.Reply(question, [ExternalV4]),
             "proxy.p111.test" when question.Type == DnsWire.Aaaa => DnsWire.Reply(question, []),
             "crossfamily.p111.test" when question.Type == DnsWire.Aaaa => DnsWire.Reply(question, [IPAddress.Loopback.MapToIPv6()]),
+            _ when allowUnlisted => DnsWire.Reply(question, []),
             _ => throw new InvalidDataException("An unexpected business question reached the controlled resolver.")
         };
         await SendReplyAsync(tls, reply, token);

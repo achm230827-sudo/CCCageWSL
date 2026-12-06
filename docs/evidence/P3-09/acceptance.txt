@@ -1,0 +1,53 @@
+P3-09 background session acceptance · 2026-12-05 Asia/Shanghai
+Locked restore and .NET Release build passed with 0 warnings and 0 errors.
+
+Desktop Runtime 10.0.15
+PASS independent WSL before-start tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS initial trusted state {"EnvironmentValue":"停止","NetworkValue":"离线","TerminalValue":"终端未运行"}
+PASS verified product generation {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS attached console reported by host {"TerminalValue":"终端已连接"}
+PASS original shell ran as ordinary UID/GID 20001
+PASS shell joined the trusted product network
+PASS foreground task ran as ordinary UID 20001
+PASS foreground effective capabilities were empty
+PASS foreground task could not gain privileges
+PASS foreground task kept its seccomp filter
+PASS same foreground task progressed after closing the panel
+PASS reopened panel observed existing attached terminal {"EnvironmentValue":"运行中","HostLink":"宿主已连接","NetworkValue":"离线","TerminalValue":"终端已连接"}
+PASS only one viewer was admitted while the initial console was open
+PASS closed the owned Windows Terminal tab
+PASS closing native window left the terminal in the background {"EnvironmentValue":"运行中","TerminalAction":"接回终端","TerminalValue":"终端会话在后台运行"}
+PASS invalid viewer left the original session in the background {"TerminalValue":"终端会话在后台运行"}
+PASS a stale viewer ticket could not attach to the live session
+PASS background remained after stale ticket refusal {"TerminalValue":"终端会话在后台运行"}
+PASS independent WSL both-windows-closed tick=44 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new panel read background state from the same host {"EnvironmentValue":"运行中","TerminalAction":"接回终端","NetworkValue":"离线","TerminalValue":"终端会话在后台运行"}
+PASS same foreground Linux job produced 2 replayed heartbeats while both windows were closed
+PASS retained output preserved the terminal display filter
+PASS existing terminal attached again {"TerminalValue":"终端已连接"}
+PASS Ctrl+C reached the original foreground Linux job
+PASS shell PID, start ticks and PID namespace matched after reattachment
+PASS the existing PTY adopted the reattached viewport
+PASS attached terminal reached the end of a burst larger than its retained history
+PASS scheduled a Linux exit while the window was closing
+PASS closed the owned Windows Terminal tab
+PASS original terminal was detached before Linux exited {"TerminalValue":"终端会话在后台运行"}
+PASS trusted host recorded detached Linux exit {"TerminalValue":"终端已结束，退出状态 47。"}
+PASS reopened panel retained the actual exit status {"TerminalValue":"终端已结束，退出状态 47。"}
+PASS a new terminal was allowed after Linux ended the previous session
+PASS a fresh Linux workload was active before explicit stop
+PASS closed the owned Windows Terminal tab
+PASS stop target was a detached session {"TerminalValue":"终端会话在后台运行"}
+PASS targeted stop retired the detached session {"EnvironmentValue":"停止","NetworkValue":"离线","TerminalValue":"终端未运行"}
+PASS stop released the product receipt and pending viewer pipe
+PASS independent WSL after-product-stop tick=158 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS new generation was offline and had no old session {"EnvironmentValue":"运行中","NetworkValue":"离线","TerminalValue":"终端未运行"}
+PASS new PTY did not inherit the retired scope or private files
+PASS final product stop {"EnvironmentValue":"停止","NetworkValue":"离线","TerminalValue":"终端未运行"}
+PASS independent WSL final tick=176 held=1 TCP/UDP=4 DNS=4 product-hits=0
+Workbench terminal attachment closed (SecurityException).
+Workbench terminal attachment closed (SecurityException).
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

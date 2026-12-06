@@ -10,6 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="YamlDotNet" Version="[18.1.0]" />
+    <ProjectReference Include="../CCCageWSL.Management/CCCageWSL.Management.csproj" />
+    <InternalsVisibleTo Include="CCCageWSL.Host.Management.Tests" />
     <InternalsVisibleTo Include="CCCageWSL.Host.ProxyConfig.Tests" />
   </ItemGroup>
   <ItemGroup>
@@ -29,5 +31,19 @@
     <EmbeddedResource Include="../../fixtures/p2-07/cleanup.sh" LogicalName="P207.cleanup.sh" />
     <EmbeddedResource Include="../../fixtures/p2-07/serve.sh" LogicalName="P207.serve.sh" />
     <EmbeddedResource Include="../../fixtures/p2-08/attach.sh" LogicalName="P208.attach.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-04/terminal.sh" LogicalName="P304.terminal.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-05/workbench-attach.sh" LogicalName="P305.workbench-attach.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-05/egress.sh" LogicalName="P305.egress.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-06/share.sh" LogicalName="P306.share.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-07/storage.sh" LogicalName="P307.storage.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-07/install.sh" LogicalName="P307.install.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-07/packages.lock" LogicalName="P307.packages.lock" />
+    <EmbeddedResource Include="../../fixtures/p3-07/start.sh" LogicalName="P307.start.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-07/scope.sh" LogicalName="P307.scope.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-07/policies.json" LogicalName="P307.policies.json" />
+    <EmbeddedResource Include="../../fixtures/p3-08/releases.lock" LogicalName="P308.releases.lock" />
+    <EmbeddedResource Include="../../fixtures/p3-08/storage.sh" LogicalName="P308.storage.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-08/install.sh" LogicalName="P308.install.sh" />
+    <EmbeddedResource Include="../../fixtures/p3-08/claude.sh" LogicalName="P308.claude.sh" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,82 @@
+P3-10 normal stop and restart persistence acceptance
+2026-12-06 Asia/Shanghai
+Locked restore and Release build passed with 0 warnings and 0 errors. SDK 10.0.404.
+Source: Test-Workbench.ps1 -Persistence, interactive Windows, enrolled product and comparison WSL fixtures.
+Claude authorization, callback, CLI and profile are synthetic. Real sign-in was skipped.
+The product start rejection below is the expected ACL-denial case.
+
+Desktop Runtime 10.0.15
+PASS independent WSL baseline tick=3 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS initial trusted state {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS selected Linux project on the dedicated disk {"SelectedProject":"当前项目  Linux · <synthetic-linux-project> · /project"}
+PASS Linux project running {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS native terminal attached to the Linux project
+PASS ordinary child saved a unique file in the ext4 project
+PASS original PTY has a volatile shell marker
+PASS closed the owned Windows Terminal tab
+PASS window close left the product and original PTY running {"EnvironmentValue":"运行中","TerminalValue":"终端会话在后台运行"}
+PASS reopening the terminal used the original shell state
+PASS fixture subscription imported {"ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。"}
+PASS fixture egress waiting for verification {"NetworkValue":"验证中"}
+PASS fixture egress verified {"NodeValue":"节点 1","NetworkValue":"在线"}
+PASS private display reported connected
+PASS synthetic callback persisted protected Claude data
+PASS synthetic login completed
+PASS managed terminal served the private preview as UID 20001
+PASS actual Firefox saved synthetic local storage and a persistent cookie
+PASS independent WSL linux-before-stop tick=112 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS targeted stop completed {"EnvironmentValue":"停止","TerminalValue":"终端未运行","NetworkValue":"离线"}
+PASS normal stop released the product terminal and generation
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS normal stop closed Firefox gracefully and released the private display
+PASS persisted Linux project configuration digest unchanged
+PASS independent WSL linux-stopped tick=124 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS Linux restarted with egress closed {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS restored Linux project in the panel {"SelectedProject":"当前项目  Linux · <synthetic-linux-project> · /project"}
+PASS persisted Linux project configuration digest unchanged
+PASS new ordinary child read the same ext4 inode and file content
+PASS normal stop retired the old shell state
+PASS private display reported connected
+PASS managed terminal served the private preview as UID 20001
+PASS restarted offline Firefox read both retained profile values without rewriting them
+PASS same manual node reverified after restart {"NodeValue":"节点 1","NetworkValue":"在线"}
+PASS new terminal reused synthetic Claude data with original permissions
+PASS retained synthetic Claude session completed a fixture request
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+P308_ROUTE Firefox=TLS+DNS CLI=CONNECT+DNS selected=A alternate=0 direct=0 WindowsCallback=refused
+PASS targeted stop completed {"EnvironmentValue":"停止","TerminalValue":"终端未运行","NetworkValue":"离线"}
+PASS normal stop released the product terminal and generation
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+PASS independent WSL linux-restored tick=189 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS selected explicit Windows original directory {"SelectedProject":"当前项目  Windows 原目录 · /share/files/main"}
+PASS Windows project running {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS ordinary child edited the authorized Windows original
+PASS separately authorized an additional directory {"ProjectNotice":"已单独授权附加目录。"}
+PASS positive control read the additional original before revoke
+PASS revoked the additional directory {"ProjectNotice":"已撤销附加目录的访问权限。"}
+PASS targeted stop completed {"EnvironmentValue":"停止","TerminalValue":"终端未运行","NetworkValue":"离线"}
+PASS normal stop released the product terminal and generation
+PASS persisted Windows selection configuration digest unchanged
+PASS both Windows originals survived normal stop byte for byte
+PASS independent WSL windows-stopped tick=224 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS Windows restarted with egress closed {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS trusted host restored the same Windows profile and revalidated only the active read-write grant
+PASS persisted Windows selection configuration digest unchanged
+PASS restarted terminal read the same original and could not open the revoked directory
+PASS Windows edit immediately reached the same restarted terminal
+PASS targeted stop completed {"EnvironmentValue":"停止","TerminalValue":"终端未运行","NetworkValue":"离线"}
+PASS normal stop released the product terminal and generation
+PASS startup refused an unchanged path with a now-invalid ACL {"EnvironmentValue":"故障","NetworkDetail":"当前项目的目录或授权未通过核验。请在项目中检查授权并恢复环境。","NetworkValue":"故障"}
+PASS independent WSL windows-acl-refused tick=253 held=1 TCP/UDP=4 DNS=4 product-hits=0
+PASS startup recovered after the owned fixture ACL was restored {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS persisted Windows selection configuration digest unchanged
+PASS terminal read the original after authorization recovery
+PASS targeted stop completed {"EnvironmentValue":"停止","TerminalValue":"终端未运行","NetworkValue":"离线"}
+PASS normal stop released the product terminal and generation
+PASS independent WSL final-stop tick=279 held=1 TCP/UDP=4 DNS=4 product-hits=0
+Workbench Start failed (WorkbenchProjectException, ProjectUnavailable).
+PASS synthetic credential canaries absent from terminal, panel and management output
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

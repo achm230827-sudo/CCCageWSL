@@ -1,0 +1,40 @@
+P3-08 local acceptance · 2026-12-05 Asia/Shanghai
+Locked restore and .NET Release build: passed (0 warnings, 0 errors).
+
+P308_RUNTIME_INSTALLED pinned=verified signed-apk=offline profile=ext4
+
+Desktop Runtime 10.0.15
+PASS before Claude acceptance {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS generation running offline {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS managed PTY
+PASS official native CLI 2.1.332
+PASS native CLI exit status 0
+PASS fresh native profile ignored injected credential variables
+PASS offline synthetic CLI denied
+PASS offline denial followed the expected path
+PASS private display reported connected
+PASS official CLI requested browser authorization while offline
+P307_ATTESTED uid=20001 gid=20001 caps=0 nnp=1 seccomp=2 content-filters=additional private-net-ns=matched unix-rfb=0600
+P308_BROWSER_HANDOFF
+PASS official CLI opened the isolated browser with a private loopback redirect
+PASS validated fixture subscription {"NetworkValue":"离线","ProxyNotice":"已校验 2 个节点，跳过 1 个。按订阅序号显示。"}
+PASS waiting for business check {"NetworkValue":"验证中"}
+PASS manual A verified business and DNS {"NodeValue":"节点 1","NetworkValue":"在线"}
+PASS callback rejected wrong local state and code
+PASS Firefox completed private loopback callback and synthetic CLI state persisted
+PASS synthetic login returned success
+PASS targeted stop after synthetic authorization {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS new generation requires node revalidation {"EnvironmentValue":"运行中","NetworkValue":"离线"}
+PASS same node verified after restart {"NodeValue":"节点 1","NetworkValue":"在线"}
+PASS new PTY retained the synthetic Linux-only profile
+PASS synthetic CLI request after targeted restart
+P308_BROWSER_HANDOFF
+P307_BROWSER_EXIT graceful=1
+P307_SCOPE_EMPTY
+P308_ROUTE Firefox=TLS+DNS CLI=CONNECT+DNS selected=A alternate=0 direct=0 WindowsCallback=refused
+PASS final targeted cleanup {"EnvironmentValue":"停止","NetworkValue":"离线"}
+PASS synthetic credential canaries absent from terminal and panel assertions
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+P304_GUARD private-pty=verified identity=20001 capabilities=0 no-new-privs=1 seccomp=2
+PASS no fixture credential canary in management diagnostics
+PASS unchanged WSL and host snapshot SHA256=7D3A3C8AC952D599544A41C06CACDA68E73E30A8D8276DD72505F415D979EDD4

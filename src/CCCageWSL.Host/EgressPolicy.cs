@@ -6,9 +6,9 @@ using System.Security;
 namespace CCCageWSL.Host;
 
 internal enum EgressState { Offline, Verifying, Online, Fault, Recovering, ConfigurationFailed }
-internal enum EgressFault { None, ConfigurationChanged, CoreExited, ChannelDisconnected, ControlLost, Unknown, VerificationFailed, DnsUnavailable }
+internal enum EgressFault { None, ConfigurationChanged, CoreExited, ChannelDisconnected, ControlLost, Unknown, VerificationFailed, DnsUnavailable, BusinessUnavailable }
 internal readonly record struct EgressStatus(EgressState State, EgressFault Fault);
-internal sealed record EgressDnsProbe(string Name, IPAddress Expected);
+internal sealed record EgressDnsProbe(string Name, IPAddress Expected, IPAddress? Alternate = null);
 
 [SupportedOSPlatform("windows")]
 internal sealed class EgressTransport
@@ -77,6 +77,7 @@ internal sealed class EgressPolicy : IDisposable
     private readonly object gate = new();
     private readonly ManagementIdentity owner = ManagementIdentity.ReadCurrentHost();
     private readonly Timer watchdog;
+    private readonly Action<EgressFault>? captureFault;
     private EgressStatus status = new(EgressState.Offline, EgressFault.None);
     private Guid registration;
     private long? lastPulse;
@@ -84,7 +85,11 @@ internal sealed class EgressPolicy : IDisposable
     private Permit? current;
     private bool disposed;
 
-    internal EgressPolicy() => watchdog = new Timer(_ => Inspect(), null, 50, 50);
+    internal EgressPolicy(Action<EgressFault>? captureFault = null)
+    {
+        this.captureFault = captureFault;
+        watchdog = new Timer(_ => Inspect(), null, 50, 50);
+    }
 
     internal EgressStatus Status
     {
@@ -111,7 +116,8 @@ internal sealed class EgressPolicy : IDisposable
     }
 
     internal async Task<Permit> VerifyAsync(EgressTransport transport, MihomoGateway gateway, ProxyNode manual,
-        Guid configurationVersion, EgressDnsProbe probe, BusinessDnsFixture? fixture, bool recovery, CancellationToken cancellation)
+        Guid configurationVersion, EgressDnsProbe probe, BusinessDnsFixture? fixture, bool recovery, CancellationToken cancellation,
+        Func<BusinessDns, CancellationToken, Task>? verifyBusiness = null)
     {
         RequireOwner();
         Permit attempt;
@@ -148,11 +154,19 @@ internal sealed class EgressPolicy : IDisposable
         }
 
         using var verify = CancellationTokenSource.CreateLinkedTokenSource(cancellation, attempt.Token);
+        var failedCheck = EgressFault.VerificationFailed;
         try
         {
             attempt.VerifyInstance();
             var dns = new BusinessDns(gateway, new BootstrapAddressPolicy(WindowsBootstrapRoutes.ReadProtected), fixture);
+            if (verifyBusiness is not null) failedCheck = EgressFault.DnsUnavailable;
             await dns.VerifyAsync(probe, verify.Token);
+            if (verifyBusiness is not null)
+            {
+                failedCheck = EgressFault.BusinessUnavailable;
+                await verifyBusiness(dns, verify.Token);
+                failedCheck = EgressFault.VerificationFailed;
+            }
             attempt.VerifyInstance();
             lock (gate)
             {
@@ -169,7 +183,7 @@ internal sealed class EgressPolicy : IDisposable
         }
         catch
         {
-            Fail(attempt, EgressFault.VerificationFailed);
+            Fail(attempt, failedCheck);
             throw;
         }
     }
@@ -253,6 +267,7 @@ internal sealed class EgressPolicy : IDisposable
         status = new(next, fault);
         // Mark the token cancelled immediately. Run socket and I/O callbacks outside the state lock.
         previous?.Cancel();
+        if (fault != EgressFault.None) captureFault?.Invoke(fault);
     }
 
     private void RequireOwner()
