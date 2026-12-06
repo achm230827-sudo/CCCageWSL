@@ -2,6 +2,12 @@
 
 P1 的 Windows 宿主原型使用 C# 和 .NET 10。默认启动报告业务出口不可用，宿主管理通道提供原型实例的状态查询。产品专用 WSL 2、可信 Linux 启动器和 Windows 宿主代理的设计见 [G0 评审](docs/evidence/P0-08/UNPRIVILEGED.md)。
 
+## 快速启动工作台
+
+完成下方的 Release 构建后，双击仓库根目录的 `Start-CCCageWSL.cmd`。它会在后台启动管理宿主并打开 WPF 面板。若宿主由快速启动入口创建且仍在运行，再次双击会打开连接到同一宿主的面板。通过手动方式启动的宿主请继续使用其输出的连接信息。
+
+在面板点「启动」以运行已登记的产品 WSL 环境。环境初始离线，应用手选节点并通过验证后才会上线。关窗后宿主和终端任务仍可继续。要结束受管任务并保留资料，在面板点「停止」。
+
 ## 构建、启动和测试
 
 在 Windows x64 上用 PowerShell 7.4 或更高版本从仓库根目录执行。下载 `global.json` 固定的 .NET SDK `10.0.404` Windows x64 ZIP，用 `Get-FileHash -Algorithm SHA512` 校验，再解压到 `.artifacts/dotnet/`。该目录应直接包含 `dotnet.exe`。[微软下载页](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) · [发布元数据](https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/10.0/releases.json)
