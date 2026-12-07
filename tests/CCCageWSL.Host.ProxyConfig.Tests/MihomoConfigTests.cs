@@ -70,6 +70,44 @@ internal static class MihomoConfigTests
             var node = VerifyConfig(hostname, hostnameNode, "trojan", "203.0.113.17", "https://[2001:db8::53]/dns-query", ipv6DnsSettings);
             Check(Text(node, "sni") == "edge.p107.example", "Replacing the server with an IP must preserve TLS name verification.");
         });
+        var vlessCatalog = ProxyConfigImporter.FromLocalFile(Path.Combine(args[0], "vless.yaml"));
+        var mixedCatalog = new ProxyImportResult([.. catalog.Nodes, .. vlessCatalog.Nodes], []);
+        var vlessConfigs = new List<MihomoRuntimeConfig>();
+        string[] addresses = ["192.0.2.81", "203.0.113.18", "2001:db8::82", "203.0.113.19"];
+        for (int index = 0; index < addresses.Length; index++)
+        {
+            var selected = vlessCatalog.Nodes[index];
+            string address = addresses[index];
+            var config = MihomoRuntimeConfig.Generate(mixedCatalog, selected,
+                new(selected, IPAddress.Parse(address), selected.Port), settings);
+            vlessConfigs.Add(config);
+            Pass($"{selected.Name} uses only its verified endpoint and the fixed DoH route", () =>
+            {
+                var node = VerifyConfig(config, selected, "vless", address, "https://192.0.2.53/dns-query", settings);
+                var options = selected.Vless!;
+                Check(Text(node, "network") == (options.Xhttp is null ? "tcp" : "xhttp") && Text(node, "tls") == (options.Tls ? "true" : "false")
+                    && Text(node, "skip-cert-verify") == "false", "Unexpected VLESS transport or TLS settings.");
+                if (options.Reality is { } reality)
+                {
+                    var output = (YamlMappingNode)node["reality-opts"];
+                    Check(Text(node, "servername") == "front.p106.example" && Text(node, "flow") == "xtls-rprx-vision"
+                        && Text(node, "packet-encoding") == "xudp" && Text(node, "client-fingerprint") == "chrome"
+                        && Text(output, "public-key") == reality.PublicKey && Text(output, "short-id") == "00010203",
+                        "VLESS REALITY or Vision settings were not preserved.");
+                }
+                else if (options.Xhttp is { } xhttp)
+                {
+                    var output = (YamlMappingNode)node["xhttp-opts"];
+                    Check(Text(node, "servername") == "front.p106.example" && Text(output, "host") == "front.p106.example"
+                        && Text(output, "path") == xhttp.Path && Text(output, "mode") == xhttp.Mode && output.Children.Count == 3,
+                        "The verified IP must own the XHTTP connection while the HTTP authority and TLS name are preserved.");
+                }
+                else if (options.Tls)
+                {
+                    Check(Text(node, "servername") == "tls.p106.example", "VLESS TLS must still authenticate the original hostname.");
+                }
+            });
+        }
         Pass("generated controller and business credentials remain independent and out of summaries", () =>
         {
             Check(ss.ControllerSecret != tls.ControllerSecret && ss.GatewayPassword != tls.GatewayPassword,
@@ -149,6 +187,10 @@ internal static class MihomoConfigTests
             await VerifyWithMihomoAsync(args[1], args[2], ss.Yaml, "generated Shadowsocks", accepted: true);
             await VerifyWithMihomoAsync(args[1], args[2], tls.Yaml, "generated Trojan IPv6", accepted: true);
             await VerifyWithMihomoAsync(args[1], args[2], hostname.Yaml, "generated Trojan with hostname and Unicode credential", accepted: true);
+            foreach (var config in vlessConfigs)
+            {
+                await VerifyWithMihomoAsync(args[1], args[2], config.Yaml, config.Selected.Name, accepted: true);
+            }
             foreach (var mutation in mutations)
             {
                 if (mutation.AcceptedByCore is bool accepted)
@@ -166,8 +208,11 @@ internal static class MihomoConfigTests
         var root = (YamlMappingNode)Parse(config.Yaml.Span).Documents.Single().RootNode;
         var node = OnlyNode(root);
         Check(Text(node, "name") == Alias && Text(node, "type") == protocol && Text(node, "server") == address
-            && Text(node, "port") == selected.Port.ToString() && Text(node, "password") == selected.Password
+            && Text(node, "port") == selected.Port.ToString()
             && Text(node, "udp") == (selected.Udp ? "true" : "false"), "Runtime YAML did not preserve the verified selected node.");
+        Check(protocol == "vless"
+            ? Text(node, "uuid") == selected.Vless!.Uuid.ToString("D") && !node.Children.ContainsKey(new YamlScalarNode("password"))
+            : Text(node, "password") == selected.Password, "Runtime YAML did not preserve the selected node credential.");
         if (protocol == "ss")
         {
             Check(Text(node, "cipher") == selected.Cipher, "Runtime YAML did not preserve the supported cipher.");

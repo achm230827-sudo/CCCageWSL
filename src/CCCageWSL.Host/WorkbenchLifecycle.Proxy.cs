@@ -68,7 +68,7 @@ internal sealed partial class WorkbenchLifecycle
             for (int index = 0; index < options.Length; index++)
             {
                 do { ++position; } while (skipped.Contains(position));
-                options[index] = new(position, catalog.Nodes[index].Protocol.ToString());
+                options[index] = new(position, catalog.Nodes[index].DisplayProtocol);
             }
             lock (gate)
             {

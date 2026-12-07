@@ -34,8 +34,7 @@ function Assert-ProxyPanelRedaction($Panel) {
 }
 
 $timeout = [TimeSpan]::FromSeconds(40)
-$credentialPattern = 'fixture-p305-(url|peer-[ab])-secret|token=|subscribe\.p109\.example|127\.0\.0\.1'
-$proxyTestPath = Join-Path $repository 'tests/CCCageWSL.Host.ProxyConfig.Tests/bin/Release/net10.0/CCCageWSL.Host.ProxyConfig.Tests.dll'
+$credentialPattern = 'fixture-p305-(url|peer-[ab])-secret|5eaefded-850b-4fde-8cdc-3fa42781b70b|token=|subscribe\.p109\.example|127\.0\.0\.1'
 $receipt = Join-Path $repository '.runtime/P1-03/active-run.json'
 $peerReceipt = Join-Path $repository '.runtime/P1-05/control/control-run.json'
 $null = & $Dotnet $hostPath test-wsl verify
@@ -53,7 +52,8 @@ try {
     $null = & $Dotnet $hostPath test-control-wsl start
     $startedPeer = $true
     Assert-ProxyPeer 'baseline'
-    $manager = Start-AcceptanceProcess $Dotnet @($proxyTestPath, 'serve-workbench-proxy') -Service -CaptureError
+    $proxyFixture = if ($ProxyXhttp) { 'serve-workbench-xhttp' } else { 'serve-workbench-proxy' }
+    $manager = Start-AcceptanceProcess $Dotnet @($proxyTestPath, $proxyFixture) -Service -CaptureError
     $errors = $manager.StandardError.ReadToEndAsync()
     $endpoint = Read-Endpoint $manager
     $panel = Open-Panel @($endpoint.pipeName, $endpoint.instanceId, $endpoint.processId)
@@ -68,7 +68,7 @@ try {
         NetworkValue = '离线'; ProxyNotice = '已校验 2 个节点，跳过 1 个。按订阅序号显示。'
     }
     Invoke-ProxyFixture 'catalog-first'
-    Set-ProxyChoice $panel @('节点 1 · Shadowsocks', '节点 3 · Shadowsocks')
+    Set-ProxyChoice $panel @('节点 1 · VLESS', '节点 3 · Shadowsocks')
     if ((Find-ProxyControl $panel ApplyProxy).Current.IsEnabled) { throw 'An inactive environment admitted an application.' }
     Assert-ProxyPanelRedaction $panel
     'PASS picker labels only show validated ordinal and protocol'
@@ -79,7 +79,7 @@ try {
     Invoke-ProxyFixture 'offline'
     'PASS ordinary child denied TCP, DNS and direct route before manual selection'
 
-    Set-ProxyChoice $panel @('节点 1 · Shadowsocks', '节点 3 · Shadowsocks') '节点 1 · Shadowsocks'
+    Set-ProxyChoice $panel @('节点 1 · VLESS', '节点 3 · Shadowsocks') '节点 1 · VLESS'
     Invoke-PanelAction $panel ApplyProxy
     Invoke-ProxyFixture 'hold'
     Assert-Panel $panel 'DNS alone did not display online while verification was held' @{
@@ -128,7 +128,7 @@ try {
     Invoke-ProxyFixture 'catalog-updated'
     'PASS stale catalog selection refused and refresh did not select B'
     if ((Find-ProxyControl $panel ApplyProxy).Current.IsEnabled) { throw 'The refreshed catalog implicitly selected a node.' }
-    Set-ProxyChoice $panel @('节点 1 · Shadowsocks', '节点 2 · Shadowsocks') '节点 2 · Shadowsocks'
+    Set-ProxyChoice $panel @('节点 1 · VLESS', '节点 2 · Shadowsocks') '节点 2 · Shadowsocks'
     Invoke-PanelAction $panel ApplyProxy
     Assert-Panel $panel 'only explicit selection of B brought the updated draft online' @{
         NetworkValue = '在线'; NodeValue = '节点 2'; ProxyNotice = '应用完成。当前出口以宿主状态为准。'

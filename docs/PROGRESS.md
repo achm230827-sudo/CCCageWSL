@@ -1,12 +1,12 @@
 # CCCageWSL 进度文档
 
-更新日期为 2026-12-06（Asia/Shanghai）。[任务基线](TASKS.md)已采用用户确认的普通 Linux 用户隔离范围。
+更新日期为 2026-12-07（Asia/Shanghai）。[任务基线](TASKS.md)已采用用户确认的普通 Linux 用户隔离范围。
 
 ## 当前结论
 
 **G0、G1 和 G2 均通过，P0 至 P2 全部完成。** 最小宿主、本地管理通道、专用 WSL 2 夹具和启动守卫已验收。代理未就绪时，实际非 root 负载和子进程的 IPv4/IPv6 TCP/UDP 业务与 DNS 探测均被拒绝。独立 WSL 的已有连接、新连接和 DNS 在产品启停与故障拒绝期间均通过。两份项目发行版最终均为 `Stopped`，Debian 的默认项、注册和停止状态与基线一致。[P1-01 验收证据](evidence/P1-01/README.md) · [P1-02 验收证据](evidence/P1-02/README.md) · [P1-03 验收证据](evidence/P1-03/README.md) · [P1-04 验收证据](evidence/P1-04/README.md) · [P1-05 验收证据](evidence/P1-05/README.md)
 
-本地和订阅 YAML 的节点导入已验收，当前支持独立的 Shadowsocks AEAD 和 Trojan/TCP 节点。策略、DNS、控制接口及代理组不进入节点数据，链式引用及无效节点返回明确的错误。P1-06 测试前后 WSL 快照一致。[P1-06 验收证据](evidence/P1-06/README.md)
+本地和订阅 YAML 的节点导入支持独立的 Shadowsocks AEAD、Trojan/TCP 及 VLESS 的 TCP、XHTTP 传输。策略、DNS、控制接口及代理组不进入节点数据，链式引用及无效节点返回明确的错误。P1-06 测试前后 WSL 快照一致。[P1-06 验收证据](evidence/P1-06/README.md) · [VLESS 补充验收](evidence/P3-05/VLESS.md) · [XHTTP 补充验收](evidence/P3-05/XHTTP.md)
 
 Mihomo 运行配置生成已验收。单一手选节点同时绑定业务和 DNS，规则以 `MATCH,REJECT` 结束，控制接口使用带独立凭据的 Windows 回环地址。危险候选被拒绝，空清单、所选节点失效及生成失败均无配置结果。固定版离线语法验收通过，WSL 首末快照一致。[P1-07 验收证据](evidence/P1-07/README.md)
 
@@ -387,3 +387,5 @@ P0-07 已规划临时夹具、场景对照、宿主证据与资源测量口径�
 | 2026-12-06 | 完成 P3-11 本地诊断、故障追溯和脱敏导出实测。 | 已完成 46/57。P3-12 前置齐备，G3 未评审。[P3-11 验收证据](evidence/P3-11/README.md) |
 | 2026-12-06 | 完成 P3-12 两种项目的完整工作流与新增通道隔离回归。 | 已完成 47/57。P3-13 前置齐备，G3 未评审。[P3-12 验收证据](evidence/P3-12/README.md) |
 | 2026-12-06 | 完成 P3-13 首版功能评审与定向补测。 | 已完成 48/57，P3 共 13/13。G3 通过，P4-01 待开始。[G3 裁决](evidence/P3-13/README.md#g3-结论) |
+| 2026-12-07 | 补充 VLESS/TCP 导入、运行配置和工作台手选支持。 | 普通 TCP VLESS 的独占业务与 DNS、故障断网、手选切换和独立 WSL 对照通过。REALITY/Vision 的宿主认证与业务回显通过，标准 TLS 通过配置检查。[VLESS 补充验收](evidence/P3-05/VLESS.md) |
+| 2026-12-07 | 补充 VLESS/XHTTP 导入、运行配置和工作台手选支持。 | 本机 `stream-one` 的独占业务和 DNS、故障断网、手选切换及独立 WSL 对照通过。指定订阅导入及核心加载通过，实际节点复验在固定 DoH 的 TLS 握手前收到远端流重置，业务使用待验证。[XHTTP 补充验收](evidence/P3-05/XHTTP.md) |

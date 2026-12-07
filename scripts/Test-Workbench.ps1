@@ -2,7 +2,7 @@
 
 param([string]$Dotnet = 'dotnet', [string]$CaptureDirectory, [switch]$Lifecycle, [switch]$Terminal, [switch]$Proxy, [switch]$Projects,
     [switch]$Browser, [switch]$Claude, [switch]$Background, [switch]$Persistence, [switch]$LocalDiagnostics, [switch]$FullWorkflow,
-    [switch]$GateBoundaries)
+    [switch]$GateBoundaries, [switch]$ProxyXhttp, [string]$BuildArtifacts)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -11,6 +11,14 @@ $Dotnet = (Get-Command $Dotnet -CommandType Application).Source
 $panelPath = Join-Path $repository 'src/CCCageWSL.Workbench/bin/Release/net10.0-windows/CCCageWSL.Workbench.exe'
 $hostPath = Join-Path $repository 'src/CCCageWSL.Host/bin/Release/net10.0/CCCageWSL.Host.dll'
 $fixturePath = Join-Path $repository 'tests/CCCageWSL.Host.Management.Tests/bin/Release/net10.0/CCCageWSL.Host.Management.Tests.dll'
+$proxyTestPath = Join-Path $repository 'tests/CCCageWSL.Host.ProxyConfig.Tests/bin/Release/net10.0/CCCageWSL.Host.ProxyConfig.Tests.dll'
+if ($BuildArtifacts) {
+    $buildBin = Join-Path (Resolve-Path -LiteralPath $BuildArtifacts).Path 'bin'
+    $panelPath = Join-Path $buildBin 'CCCageWSL.Workbench/release/CCCageWSL.Workbench.exe'
+    $hostPath = Join-Path $buildBin 'CCCageWSL.Host/release/CCCageWSL.Host.dll'
+    $fixturePath = Join-Path $buildBin 'CCCageWSL.Host.Management.Tests/release/CCCageWSL.Host.Management.Tests.dll'
+    $proxyTestPath = Join-Path $buildBin 'CCCageWSL.Host.ProxyConfig.Tests/release/CCCageWSL.Host.ProxyConfig.Tests.dll'
+}
 foreach ($artifact in $panelPath, $hostPath, $fixturePath) {
     if (-not (Test-Path -LiteralPath $artifact -PathType Leaf)) {
         throw 'Build CCCageWSL.slnx in Release before running the workbench acceptance.'
@@ -270,7 +278,7 @@ try {
     elseif ($Projects) {
         . (Join-Path $repository 'fixtures/p3-06/workbench-projects.ps1')
     }
-    elseif ($Proxy) {
+    elseif ($Proxy -or $ProxyXhttp) {
         . (Join-Path $repository 'fixtures/p3-05/workbench-proxy.ps1')
     }
     elseif ($Terminal) {

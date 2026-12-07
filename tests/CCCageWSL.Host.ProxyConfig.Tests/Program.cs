@@ -107,9 +107,10 @@ if (OperatingSystem.IsWindows() && args is ["bootstrap-network"])
     return await BootstrapNetworkTests.RunAsync();
 }
 
-if (OperatingSystem.IsWindows() && args is [("serve-workbench-proxy" or "serve-workbench-browser" or "serve-workbench-claude") and var workbench])
+if (OperatingSystem.IsWindows() && args is [("serve-workbench-proxy" or "serve-workbench-xhttp" or "serve-workbench-browser" or "serve-workbench-claude") and var workbench])
 {
-    return await WorkbenchProxyAcceptance.RunAsync(browser: workbench != "serve-workbench-proxy", claude: workbench == "serve-workbench-claude");
+    return await WorkbenchProxyAcceptance.RunAsync(browser: workbench is "serve-workbench-browser" or "serve-workbench-claude",
+        claude: workbench == "serve-workbench-claude", xhttp: workbench == "serve-workbench-xhttp");
 }
 
 if (args is not [var fixtures])
@@ -122,6 +123,9 @@ int passed = 0;
 const string Canary = "fixture-redact-canary";
 const string ValidShadowsocks = "{name: node, type: ss, server: ss.p106.example, port: 443, cipher: aes-128-gcm, password: fixture-redact-canary}";
 const string ValidTrojan = "{name: tls, type: trojan, server: tls.p106.example, port: 443, password: fixture-redact-canary}";
+const string VlessUuid = "1cd16187-c9b5-4cfe-a0ae-9c5d8cf39863";
+const string ValidVless = "{name: vless, type: vless, server: vless.p106.example, port: 443, uuid: " + VlessUuid + "}";
+const string RealityTls = "tls: true, servername: front.p106.example, client-fingerprint: chrome, ";
 
 void Check(bool condition, string description)
 {
@@ -202,6 +206,36 @@ Pass("flow document, arbitrary key order and quoted decimal port", () =>
 Pass("local chain rejection after a valid node is atomic", () =>
     Reject("local chain", () => ProxyConfigImporter.FromLocalFile(Path.Combine(fixtures, "chained.yaml")), "chained_proxy", "dialer-proxy", 2));
 
+Pass("VLESS standalone TCP, TLS, REALITY and XHTTP fields survive import without credential disclosure", () =>
+{
+    var result = ProxyConfigImporter.FromLocalFile(Path.Combine(fixtures, "vless.yaml"));
+    Check(result.Nodes.Count == 4 && result.Skipped.Count == 0, "The VLESS fixture did not import all variants.");
+    Check(result.Nodes[0] is { Protocol: ProxyProtocol.Vless, Vless: { Tls: false, Reality: null }, Password: null }
+        && result.Nodes[0].Vless!.Uuid == Guid.Parse(VlessUuid), "Minimal VLESS TCP must use a UUID and default to no TLS.");
+    Check(result.Nodes[1] is { Server: "tls.p106.example.", Vless: { Tls: true }, ServerName: null }, "Unexpected VLESS TLS fields.");
+    Check(result.Nodes[2] is { ServerName: "front.p106.example", Udp: true, Vless: { Tls: true, Flow: "xtls-rprx-vision",
+        PacketEncoding: "xudp", ClientFingerprint: "chrome", Reality.ShortId: "00010203" } }, "Unexpected VLESS REALITY fields.");
+    Check(result.Nodes[3] is { ServerName: "front.p106.example", Udp: true, Vless: { Tls: true,
+        Xhttp: { Path: "/fixture-xhttp", Mode: "stream-one", Host: null } } }, "Unexpected VLESS XHTTP fields.");
+    Check(!JsonSerializer.Serialize(result).Contains(VlessUuid, StringComparison.Ordinal), "Serialization exposed a VLESS UUID.");
+});
+
+Pass("VLESS XHTTP defaults and a separate HTTP authority", () =>
+{
+    Check(Import(List(ValidVless.Insert(1, "network: xhttp, "))).Nodes.Single() is
+        { Vless.Xhttp: { Path: "/", Mode: "auto", Host: null } }, "XHTTP defaults were not preserved.");
+    Check(Import(List(ValidVless.Insert(1, "network: xhttp, xhttp-opts: {host: EDGE.P106.EXAMPLE, mode: stream-up}, ")))
+        .Nodes.Single() is { Vless.Xhttp: { Path: "/", Mode: "stream-up", Host: "edge.p106.example" } },
+        "The XHTTP HTTP authority was not validated and preserved.");
+});
+
+Pass("mixed subscription retains VLESS and existing protocols while skipping other types", () =>
+{
+    var result = Import(List(ValidVless, "{type: vmess}", ValidShadowsocks, ValidTrojan));
+    Check(result.Nodes.Select(node => node.Protocol).SequenceEqual([ProxyProtocol.Vless, ProxyProtocol.Shadowsocks, ProxyProtocol.Trojan])
+        && result.Skipped.Single().NodeIndex == 2, "Unexpected mixed subscription result.");
+});
+
 var invalid = new (string Name, string Document, string Code, string? Field, int? NodeIndex, bool HasLocation)[]
 {
     ("empty document", "# comment\n", "empty_document", null, null, false),
@@ -234,6 +268,42 @@ var invalid = new (string Name, string Document, string Code, string? Field, int
         "certificate_verification_required", "skip-cert-verify", 1, true),
     ("unsupported Trojan transport", List(ValidTrojan.Insert(1, "network: ws, ")), "unsupported_transport", "network", 1, true),
     ("invalid TLS SNI", List(ValidTrojan.Insert(1, "sni: 192.0.2.25, ")), "invalid_server_name", "sni", 1, true),
+    ("missing VLESS UUID", List(ValidVless.Replace(", uuid: " + VlessUuid, "")), "missing_field", "uuid", 1, true),
+    ("malformed VLESS UUID", List(ValidVless.Replace(VlessUuid, Canary)), "invalid_uuid", "uuid", 1, true),
+    ("VLESS TLS verification cannot be disabled", List(ValidVless.Insert(1, "skip-cert-verify: true, ")),
+        "certificate_verification_required", "skip-cert-verify", 1, true),
+    ("unsupported VLESS transport", List(ValidVless.Insert(1, "network: ws, ")), "unsupported_transport", "network", 1, true),
+    ("XHTTP options require XHTTP transport", List(ValidVless.Insert(1, "xhttp-opts: {}, ")),
+        "invalid_transport_option", "xhttp-opts", 1, true),
+    ("XHTTP rejects a separate downloader after a valid node", List(ValidShadowsocks, ValidVless.Insert(1,
+        $"network: xhttp, xhttp-opts: {{download-settings: {{server: {Canary}}}}}, ")), "unsupported_option", "xhttp-opts", 2, true),
+    ("XHTTP rejects imported headers", List(ValidVless.Insert(1, $"network: xhttp, xhttp-opts: {{headers: {{Host: {Canary}}}}}, ")),
+        "unsupported_option", "xhttp-opts", 1, true),
+    ("XHTTP rejects an alternate absolute URL in path", List(ValidVless.Insert(1, $"network: xhttp, xhttp-opts: {{path: 'https://{Canary}.test/'}}, ")),
+        "invalid_xhttp_path", "xhttp-opts.path", 1, true),
+    ("XHTTP rejects an authority in path", List(ValidVless.Insert(1, $"network: xhttp, xhttp-opts: {{path: '//{Canary}.test/'}}, ")),
+        "invalid_xhttp_path", "xhttp-opts.path", 1, true),
+    ("XHTTP rejects a URI in host", List(ValidVless.Insert(1, $"network: xhttp, xhttp-opts: {{host: 'https://{Canary}.test/'}}, ")),
+        "invalid_xhttp_host", "xhttp-opts.host", 1, true),
+    ("XHTTP rejects an unsupported mode", List(ValidVless.Insert(1, $"network: xhttp, xhttp-opts: {{mode: {Canary}}}, ")),
+        "invalid_xhttp_mode", "xhttp-opts.mode", 1, true),
+    ("XHTTP rejects duplicate options", List(ValidVless.Insert(1, "network: xhttp, xhttp-opts: {mode: auto, mode: stream-one}, ")),
+        "duplicate_key", "xhttp-opts", 1, true),
+    ("VLESS chaining after a valid node is atomic", List(ValidShadowsocks, ValidVless.Insert(1, $"dialer-proxy: {Canary}, ")),
+        "chained_proxy", "dialer-proxy", 2, true),
+    ("VLESS Vision requires TLS", List(ValidVless.Insert(1, "flow: xtls-rprx-vision, ")), "tls_required", "tls", 1, true),
+    ("VLESS REALITY requires TLS", List(ValidVless.Insert(1, "reality-opts: {}, ")), "tls_required", "tls", 1, true),
+    ("VLESS REALITY requires a client fingerprint", List(ValidVless.Insert(1, "tls: true, servername: front.p106.example, reality-opts: {}, ")),
+        "missing_field", "client-fingerprint", 1, true),
+    ("VLESS REALITY rejects unknown nested options", List(ValidVless.Insert(1, RealityTls + $"reality-opts: {{target: {Canary}}}, ")),
+        "unsupported_option", "reality-opts", 1, true),
+    ("VLESS REALITY rejects nested keys", List(ValidVless.Insert(1, RealityTls + "reality-opts: {public-key: {value: secret}}, ")),
+        "invalid_value", "reality-opts", 1, true),
+    ("VLESS REALITY rejects invalid key", List(ValidVless.Insert(1, RealityTls + $"reality-opts: {{public-key: {Canary}}}, ")),
+        "invalid_reality_key", "reality-opts.public-key", 1, true),
+    ("VLESS REALITY rejects invalid short ID", List(ValidVless.Insert(1, RealityTls
+        + "reality-opts: {public-key: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8, short-id: abc}, ")),
+        "invalid_reality_short_id", "reality-opts.short-id", 1, true),
     ("unknown per-node option", List(ValidShadowsocks.Insert(1, "fixture-redact-canary: true, ")), "unsupported_option", null, 1, true),
     ("node-level plugin", List(ValidShadowsocks.Insert(1, "plugin: obfs, ")), "unsupported_option", null, 1, true),
     ("root merge key", "shared: &shared {proxies: []}\n<<: *shared\n" + List(ValidShadowsocks),

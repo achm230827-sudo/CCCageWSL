@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -163,7 +164,7 @@ internal static class ProxyConfigImporter
         }
         if (nodes.Count == 0)
         {
-            throw Error("no_supported_nodes", "Add a supported Shadowsocks or Trojan proxy.", sequence.Start, field: "proxies");
+            throw Error("no_supported_nodes", "Add a supported Shadowsocks, Trojan or VLESS proxy.", sequence.Start, field: "proxies");
         }
         return new ProxyImportResult(nodes.AsReadOnly(), skipped.AsReadOnly());
     }
@@ -171,25 +172,27 @@ internal static class ProxyConfigImporter
     private static ProxyNode? ReadProxy(IParser parser, int index, List<ProxyImportDiagnostic> skipped)
     {
         var mapping = ReadPlain<MappingStart>(parser, "invalid_node", "Each proxy must be a mapping.", index);
-        var fields = new Dictionary<string, (Mark Location, ParsingEvent Value)>(StringComparer.Ordinal);
+        var fields = new Dictionary<string, (Mark Location, ParsingEvent Value, List<ParsingEvent>? Events)>(StringComparer.Ordinal);
         while (!parser.TryConsume<MappingEnd>(out _))
         {
             var key = ReadKey(parser, index);
-            var value = SkipValue(parser);
-            if (!fields.TryAdd(key.Value, (key.Start, value)))
+            List<ParsingEvent>? events = key.Value is "reality-opts" or "xhttp-opts" ? [] : null;
+            var value = SkipValue(parser, events);
+            if (!fields.TryAdd(key.Value, (key.Start, value, events)))
             {
                 throw Error("duplicate_key", "Duplicate YAML key in a proxy.", key.Start, index);
             }
         }
 
-        Scalar? Optional(string field, int maxLength = 1024)
+        Scalar? Optional(string field, int maxLength = 1024, bool allowEmpty = false)
         {
             if (!fields.TryGetValue(field, out var entry))
             {
                 return null;
             }
             RequireUnadorned(entry.Value, index, field);
-            if (entry.Value is not Scalar scalar || IsNull(scalar) || string.IsNullOrWhiteSpace(scalar.Value)
+            if (entry.Value is not Scalar scalar || IsNull(scalar)
+                || (string.IsNullOrWhiteSpace(scalar.Value) && !(allowEmpty && scalar.Value.Length == 0))
                 || scalar.Value.Any(char.IsControl))
             {
                 throw Error("invalid_value", "Use a non-empty scalar without control characters.", entry.Value.Start, index, field);
@@ -209,11 +212,12 @@ internal static class ProxyConfigImporter
         {
             "ss" => ProxyProtocol.Shadowsocks,
             "trojan" => ProxyProtocol.Trojan,
+            "vless" => ProxyProtocol.Vless,
             _ => null
         };
         if (protocol is null)
         {
-            skipped.Add(Diagnostic("unsupported_type", "Proxy type skipped. Supported types are ss and trojan.", type.Start, index, "type"));
+            skipped.Add(Diagnostic("unsupported_type", "Proxy type skipped. Supported types are ss, trojan and vless.", type.Start, index, "type"));
             return null;
         }
 
@@ -223,9 +227,14 @@ internal static class ProxyConfigImporter
             {
                 throw Error("chained_proxy", "A proxy must connect independently.", entry.Location, index, "dialer-proxy");
             }
-            bool allowed = field is "type" or "name" or "server" or "port" or "password" or "udp"
-                || (protocol == ProxyProtocol.Shadowsocks && field == "cipher")
-                || (protocol == ProxyProtocol.Trojan && field is ("sni" or "network" or "skip-cert-verify"));
+            bool allowed = field is "type" or "name" or "server" or "port" or "udp" || protocol switch
+            {
+                ProxyProtocol.Shadowsocks => field is "password" or "cipher",
+                ProxyProtocol.Trojan => field is "password" or "sni" or "network" or "skip-cert-verify",
+                ProxyProtocol.Vless => field is "uuid" or "network" or "tls" or "servername" or "skip-cert-verify"
+                    or "flow" or "packet-encoding" or "encryption" or "client-fingerprint" or "reality-opts" or "xhttp-opts",
+                _ => false
+            };
             if (!allowed)
             {
                 throw Error("unsupported_option", "This field is outside the supported options for this proxy.", entry.Location, index);
@@ -245,7 +254,7 @@ internal static class ProxyConfigImporter
         {
             throw Error("invalid_port", "Use a decimal port from 1 through 65535.", port.Start, index, "port");
         }
-        string password = Required("password").Value;
+        string? password = protocol == ProxyProtocol.Vless ? null : Required("password").Value;
         bool udp = Optional("udp") is Scalar udpField && ReadBoolean(udpField, index, "udp");
 
         if (protocol == ProxyProtocol.Shadowsocks)
@@ -258,14 +267,75 @@ internal static class ProxyConfigImporter
             return new ProxyNode(name.Value, protocol.Value, server, portNumber, password, udp, cipher: cipher.Value);
         }
 
-        if (Optional("network") is Scalar network && network.Value != "tcp")
+        string protocolName = protocol == ProxyProtocol.Vless ? "VLESS" : "Trojan";
+        var network = Optional("network");
+        bool xhttp = protocol == ProxyProtocol.Vless && network?.Value == "xhttp";
+        if (network is not null && network.Value != "tcp" && !xhttp)
         {
-            throw Error("unsupported_transport", "Trojan supports the tcp transport in this importer.", network.Start, index, "network");
+            string transports = protocol == ProxyProtocol.Vless ? "tcp and xhttp" : "tcp";
+            throw Error("unsupported_transport", $"{protocolName} supports {transports} in this importer.", network.Start, index, "network");
         }
         if (Optional("skip-cert-verify") is Scalar verify && ReadBoolean(verify, index, "skip-cert-verify"))
         {
-            throw Error("certificate_verification_required", "Trojan requires certificate verification.", verify.Start, index, "skip-cert-verify");
+            throw Error("certificate_verification_required", $"{protocolName} requires certificate verification.", verify.Start, index, "skip-cert-verify");
         }
+        if (protocol == ProxyProtocol.Vless)
+        {
+            var uuidField = Required("uuid", 36);
+            if (!Guid.TryParseExact(uuidField.Value, "D", out Guid uuid) || uuid == Guid.Empty)
+            {
+                throw Error("invalid_uuid", "Use a nonzero UUID in hyphenated form.", uuidField.Start, index, "uuid");
+            }
+            bool tls = Optional("tls") is Scalar tlsField && ReadBoolean(tlsField, index, "tls");
+            var serverNameField = Optional("servername", 253);
+            string? vlessServerName = serverNameField is null ? null : NormalizeDnsName(serverNameField.Value, allowTrailingDot: false)
+                ?? throw Error("invalid_server_name", "Use a DNS hostname for VLESS servername.", serverNameField.Start, index, "servername");
+            var flow = Optional("flow", 64, allowEmpty: true);
+            if (flow is not null && flow.Value is not ("" or "xtls-rprx-vision"))
+            {
+                throw Error("unsupported_flow", "VLESS supports xtls-rprx-vision or an empty flow.", flow.Start, index, "flow");
+            }
+            var packet = Optional("packet-encoding", 64, allowEmpty: true);
+            if (packet is not null && packet.Value is not ("" or "xudp" or "packetaddr"))
+            {
+                throw Error("unsupported_packet_encoding", "Use xudp, packetaddr, or omit packet encoding.", packet.Start, index, "packet-encoding");
+            }
+            if (Optional("encryption", 64, allowEmpty: true) is Scalar encryption && encryption.Value is not ("" or "none"))
+            {
+                throw Error("unsupported_encryption", "Only empty or none is supported in the VLESS encryption field.", encryption.Start, index, "encryption");
+            }
+            var fingerprint = Optional("client-fingerprint", 64, allowEmpty: true);
+            if (fingerprint is not null && fingerprint.Value is not ("" or "none" or "chrome" or "firefox" or "safari"
+                or "ios" or "android" or "edge" or "360" or "qq" or "random" or "randomized" or "chrome120" or "firefox120" or "safari16"))
+            {
+                throw Error("unsupported_client_fingerprint", "Use a supported VLESS TLS client fingerprint.", fingerprint.Start, index, "client-fingerprint");
+            }
+            string? clientFingerprint = fingerprint?.Value is "" or "none" ? null : fingerprint?.Value;
+            var realityEvents = fields.GetValueOrDefault("reality-opts").Events;
+            if (!tls && (flow?.Value == "xtls-rprx-vision" || realityEvents is not null))
+            {
+                throw Error("tls_required", "VLESS Vision and REALITY require TLS.", mapping.Start, index, "tls");
+            }
+            VlessReality? reality = null;
+            if (realityEvents is not null)
+            {
+                if (vlessServerName is null || clientFingerprint is null)
+                {
+                    throw Error("missing_field", "VLESS REALITY requires servername and client-fingerprint.",
+                        mapping.Start, index, vlessServerName is null ? "servername" : "client-fingerprint");
+                }
+                reality = ReadVlessReality(realityEvents, index);
+            }
+            var xhttpField = fields.GetValueOrDefault("xhttp-opts");
+            if (!xhttp && xhttpField.Events is not null)
+            {
+                throw Error("invalid_transport_option", "XHTTP options require the xhttp transport.", xhttpField.Location, index, "xhttp-opts");
+            }
+            return new ProxyNode(name.Value, protocol.Value, server, portNumber, null, udp, serverName: vlessServerName,
+                vless: new(uuid, tls, flow?.Value is "" ? null : flow?.Value, packet?.Value is "" ? null : packet?.Value,
+                    clientFingerprint, reality, xhttp ? ReadVlessXhttp(xhttpField.Events, index) : null));
+        }
+
         string? serverName = null;
         if (Optional("sni", 253) is Scalar sni)
         {
@@ -273,6 +343,95 @@ internal static class ProxyConfigImporter
                 ?? throw Error("invalid_server_name", "Use a DNS hostname for Trojan sni.", sni.Start, index, "sni");
         }
         return new ProxyNode(name.Value, protocol.Value, server, portNumber, password, udp, serverName: serverName);
+    }
+
+    private static VlessReality ReadVlessReality(IReadOnlyList<ParsingEvent> events, int index)
+    {
+        var options = ReadScalarOptions(events, index, "reality-opts", "public-key", "short-id");
+        if (!options.TryGetValue("public-key", out var publicKey) || publicKey.Value.Length != 43
+            || !Base64Url.IsValid(publicKey.Value, out int keyLength) || keyLength != 32)
+        {
+            throw Error("invalid_reality_key", "Use a 32-byte base64url VLESS REALITY public key without padding.",
+                publicKey?.Start ?? events[0].Start, index, "reality-opts.public-key");
+        }
+        string shortId = "";
+        if (options.TryGetValue("short-id", out var valueField))
+        {
+            shortId = valueField.Value;
+            if (shortId.Length > 16 || shortId.Length % 2 != 0 || !shortId.All(char.IsAsciiHexDigit))
+            {
+                throw Error("invalid_reality_short_id", "Use up to 16 hexadecimal characters in pairs for the VLESS REALITY short ID.",
+                    valueField.Start, index, "reality-opts.short-id");
+            }
+        }
+        return new(publicKey.Value, shortId);
+    }
+
+    private static VlessXhttp ReadVlessXhttp(IReadOnlyList<ParsingEvent>? events, int index)
+    {
+        if (events is null) return new("/", null, "auto");
+
+        var options = ReadScalarOptions(events, index, "xhttp-opts", "path", "host", "mode");
+        string path = "/";
+        if (options.TryGetValue("path", out var pathField))
+        {
+            path = pathField.Value;
+            if (path.Length > 2048 || !path.StartsWith('/') || path.StartsWith("//", StringComparison.Ordinal)
+                || path.AsSpan().ContainsAny('\\', '?', '#') || path.Any(char.IsWhiteSpace)
+                || !Uri.IsWellFormedUriString(path, UriKind.Relative))
+            {
+                throw Error("invalid_xhttp_path", "Use an origin-relative XHTTP path starting with a single slash.",
+                    pathField.Start, index, "xhttp-opts.path");
+            }
+        }
+        string? host = null;
+        if (options.TryGetValue("host", out var hostField) && hostField.Value.Length != 0)
+        {
+            host = NormalizeServer(hostField.Value)
+                ?? throw Error("invalid_xhttp_host", "Use an HTTP hostname or an IP address without a scheme or port.",
+                    hostField.Start, index, "xhttp-opts.host");
+            if (host.Contains(':')) host = $"[{host}]";
+        }
+        string mode = "auto";
+        if (options.TryGetValue("mode", out var modeField) && modeField.Value.Length != 0)
+        {
+            mode = modeField.Value;
+            if (mode is not ("auto" or "stream-one" or "stream-up" or "packet-up"))
+            {
+                throw Error("invalid_xhttp_mode", "Use auto, stream-one, stream-up or packet-up.", modeField.Start, index, "xhttp-opts.mode");
+            }
+        }
+        return new(path, host, mode);
+    }
+
+    private static Dictionary<string, Scalar> ReadScalarOptions(IReadOnlyList<ParsingEvent> events, int index, string field,
+        params string[] allowed)
+    {
+        RequireUnadorned(events[0], index, field);
+        if (events[0] is not MappingStart)
+        {
+            throw Error("invalid_value", "Use a mapping for these proxy options.", events[0].Start, index, field);
+        }
+        var options = new Dictionary<string, Scalar>(StringComparer.Ordinal);
+        for (int position = 1; position < events.Count - 1; position += 2)
+        {
+            RequireUnadorned(events[position], index, field);
+            RequireUnadorned(events[position + 1], index, field);
+            if (events[position] is not Scalar key || !allowed.Contains(key.Value, StringComparer.Ordinal))
+            {
+                throw Error("unsupported_option", "This field is outside the supported proxy options.",
+                    events[position].Start, index, field);
+            }
+            if (events[position + 1] is not Scalar value || IsNull(value) || value.Value.Any(char.IsControl))
+            {
+                throw Error("invalid_value", "Use a scalar without control characters for the proxy option.", events[position + 1].Start, index, field);
+            }
+            if (!options.TryAdd(key.Value, value))
+            {
+                throw Error("duplicate_key", "Duplicate YAML key in proxy options.", key.Start, index, field);
+            }
+        }
+        return options;
     }
 
     private static Scalar ReadKey(IParser parser, int? index = null)
@@ -309,7 +468,7 @@ internal static class ProxyConfigImporter
         }
     }
 
-    private static ParsingEvent SkipValue(IParser parser)
+    private static ParsingEvent SkipValue(IParser parser, List<ParsingEvent>? events = null)
     {
         if (parser.Current is not (NodeEvent or AnchorAlias))
         {
@@ -320,6 +479,7 @@ internal static class ProxyConfigImporter
         do
         {
             var current = parser.Consume<ParsingEvent>();
+            events?.Add(current);
             depth += current.NestingIncrease;
             if (depth > MaxNestedDepth)
             {

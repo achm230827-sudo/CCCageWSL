@@ -13,14 +13,15 @@ internal static class WorkbenchProxyAcceptance
 {
     private const string PathAndQuery = "/p305?token=fixture-p305-url-secret";
     private const string FirstPassword = "fixture-p305-peer-a-secret";
+    private static readonly Guid FirstUuid = Guid.Parse("5eaefded-850b-4fde-8cdc-3fa42781b70b");
     private const string SecondPassword = "fixture-p305-peer-b-secret";
     private const string ClosedBrowserHost = "closed.p307.test";
 
-    internal static async Task<int> RunAsync(bool browser = false, bool claude = false)
+    internal static async Task<int> RunAsync(bool browser = false, bool claude = false, bool xhttp = false)
     {
         try
         {
-            await ServeAsync(browser, claude);
+            await ServeAsync(browser, claude, xhttp);
             return 0;
         }
         catch (Exception error)
@@ -30,7 +31,7 @@ internal static class WorkbenchProxyAcceptance
         }
     }
 
-    private static async Task ServeAsync(bool browser, bool claude)
+    private static async Task ServeAsync(bool browser, bool claude, bool xhttp)
     {
         using var shutdown = new CancellationTokenSource(TimeSpan.FromMinutes(6));
         var token = shutdown.Token;
@@ -50,7 +51,7 @@ internal static class WorkbenchProxyAcceptance
                 authorization is null ? BrowserPage : path => path == "/image.png" ? BrowserPage(path) : authorization.Page(path),
                 browserPage: true) : null;
         using var refused = MihomoRuntimeTests.Reserve();
-        var (first, second) = ChooseNodes();
+        var (first, second) = ChooseNodes(vless: !browser, xhttp: xhttp);
         ushort[] allowed = site is null ? [doh.Port] : [doh.Port, (ushort)site.Port];
         await using var peerA = await MihomoRuntimeTests.StartPeerAsync(executable, home, owner, first, echo.Port, token, allowed);
         await using var peerB = await MihomoRuntimeTests.StartPeerAsync(executable, home, owner, second, echo.Port, token, allowed);
@@ -126,7 +127,8 @@ internal static class WorkbenchProxyAcceptance
                 {
                     case "catalog-first":
                         var draft = lifecycle.ReadProxyCatalog();
-                        Check(draft.Nodes.Select(node => node.Number).SequenceEqual([1, 3]) && draft.Skipped == 1,
+                        Check(draft.Nodes.Select(node => node.Number).SequenceEqual([1, 3]) && draft.Skipped == 1
+                            && draft.Nodes[0].Protocol == first.DisplayProtocol,
                             "The first catalog did not preserve valid subscription positions.");
                         initialRevision = draft.Revision;
                         break;
@@ -300,22 +302,42 @@ internal static class WorkbenchProxyAcceptance
         _ => null
     };
 
-    private static (ProxyNode, ProxyNode) ChooseNodes()
+    private static (ProxyNode, ProxyNode) ChooseNodes(bool vless, bool xhttp)
     {
         using var first = MihomoRuntimeTests.Reserve();
         using var second = MihomoRuntimeTests.Reserve();
-        return (new(FirstPassword, ProxyProtocol.Shadowsocks, "127.0.0.1", MihomoRuntimeTests.Port(first),
-            FirstPassword, false, "aes-128-gcm"),
+        ushort firstPort = MihomoRuntimeTests.Port(first);
+        VlessXhttp? transport = xhttp ? new("/fixture-xhttp", "xhttp.p305.test", "stream-one") : null;
+        var firstNode = vless
+            ? new ProxyNode(FirstPassword, ProxyProtocol.Vless, "127.0.0.1", firstPort, null, xhttp,
+                vless: new(FirstUuid, false, null, null, null, null, transport))
+            : new ProxyNode(FirstPassword, ProxyProtocol.Shadowsocks, "127.0.0.1", firstPort, FirstPassword, false, "aes-128-gcm");
+        return (firstNode,
             new("https://fixture.invalid/" + PathAndQuery, ProxyProtocol.Shadowsocks, "127.0.0.1", MihomoRuntimeTests.Port(second),
                 SecondPassword, false, "aes-128-gcm"));
     }
 
     private static byte[] Subscription(int revision, ProxyNode first, ProxyNode second)
     {
-        static object Node(ProxyNode value) => new
+        static object Node(ProxyNode value)
         {
-            name = value.Name, type = "ss", server = value.Server, port = value.Port, password = value.Password, cipher = value.Cipher
-        };
+            if (value.Vless is not { } vless)
+            {
+                return new { name = value.Name, type = "ss", server = value.Server, port = value.Port, password = value.Password, cipher = value.Cipher };
+            }
+
+            var node = new Dictionary<string, object>
+            {
+                ["name"] = value.Name, ["type"] = "vless", ["server"] = value.Server,
+                ["port"] = value.Port, ["uuid"] = vless.Uuid, ["udp"] = value.Udp
+            };
+            if (vless.Xhttp is { } xhttp)
+            {
+                node["network"] = "xhttp";
+                node["xhttp-opts"] = new { path = xhttp.Path, host = xhttp.Host, mode = xhttp.Mode };
+            }
+            return node;
+        }
         if (revision == 3) return "proxies: [{type: unsupported}]"u8.ToArray();
         object[] nodes = revision == 1 ? [Node(first), new { type = "unsupported" }, Node(second)] : [Node(first), Node(second)];
         return JsonSerializer.SerializeToUtf8Bytes(new { proxies = nodes, rules = new[] { "MATCH,DIRECT" } });

@@ -36,6 +36,8 @@ public enum WorkbenchIssue
 
 public sealed record WorkbenchNode(string Name, string Protocol)
 {
+    internal static bool IsProtocol(string? protocol) => protocol is "Shadowsocks" or "Trojan" or "VLESS";
+
     public static bool IsDisplayName(string? name) => name is { Length: <= 128 }
         && !string.IsNullOrWhiteSpace(name)
         && name.All(character => !char.IsControl(character) && char.GetUnicodeCategory(character)
@@ -55,7 +57,7 @@ public sealed record WorkbenchStatus(
             || (Completion is not null && (!LifecycleAvailable || !Enum.IsDefined(Completion.Action)
                 || !Enum.IsDefined(Completion.Outcome)))
             || (Node is not null
-            && (!WorkbenchNode.IsDisplayName(Node.Name) || Node.Protocol is not ("Shadowsocks" or "Trojan"))))
+            && (!WorkbenchNode.IsDisplayName(Node.Name) || !WorkbenchNode.IsProtocol(Node.Protocol))))
         {
             return false;
         }

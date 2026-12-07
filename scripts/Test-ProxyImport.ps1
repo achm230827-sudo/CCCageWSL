@@ -57,18 +57,18 @@ function Invoke-Import {
 }
 
 function Assert-Preview {
-    param([string]$Name, $Result, [int]$Skipped)
+    param([string]$Name, $Result, [int]$Skipped, [int]$Imported = 2, [string]$Protocols = 'ss,trojan')
     if ($Result.ExitCode -ne 0 -or $Result.Error) {
         throw "$Name preview did not succeed."
     }
     $preview = $Result.Output | ConvertFrom-Json
-    if ($preview.imported -ne 2 -or ($preview.protocols -join ',') -cne 'ss,trojan' -or
+    if ($preview.imported -ne $Imported -or ($preview.protocols -join ',') -cne $Protocols -or
         $preview.skipped.Count -ne $Skipped -or
         ($preview.PSObject.Properties.Name -join ',') -cne 'imported,protocols,skipped' -or
-        $Result.Output -cmatch 'fixture-|p106\.example|2001:db8') {
+        $Result.Output -cmatch 'fixture-|p106\.example|2001:db8|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}') {
         throw "$Name preview returned unexpected fields or exposed source data."
     }
-    "PASS $Name preview (2 nodes, $Skipped skipped, no raw fields)"
+    "PASS $Name preview ($Imported nodes, $Skipped skipped, no raw fields)"
 }
 
 function Assert-ImportError {
@@ -90,6 +90,7 @@ $subscription = Join-Path $fixtures 'subscription.yaml'
 $chained = Join-Path $fixtures 'chained.yaml'
 Assert-Preview 'local file' (Invoke-Import -Arguments @('file', $local)) 2
 Assert-Preview 'subscription bytes on stdin' (Invoke-Import -Arguments @('subscription') -BodyFile $subscription) 0
+Assert-Preview 'VLESS subscription bytes on stdin' (Invoke-Import -Arguments @('subscription') -BodyFile (Join-Path $fixtures 'vless.yaml')) 0 4 'vless'
 Assert-ImportError 'local chained node' (Invoke-Import -Arguments @('file', $chained)) 'chained_proxy' 'dialer-proxy'
 Assert-ImportError 'subscription chained node' (Invoke-Import -Arguments @('subscription') -BodyFile $chained) 'chained_proxy' 'dialer-proxy'
 Assert-ImportError 'missing local file' (Invoke-Import -Arguments @('file', (Join-Path $fixtures 'unavailable-provider.yaml'))) 'file_read_failed'

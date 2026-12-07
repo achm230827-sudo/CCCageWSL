@@ -79,7 +79,7 @@ public static class WorkbenchProxyProtocol
             || reply.InstanceId != instanceId || (catalog.Revision == Guid.Empty) != (nodes.Length == 0)
             || catalog.Skipped < 0 || catalog.Skipped > 4096 - nodes.Length
             || nodes.Any(node => node is null || node.Number < 1 || node.Number > nodes.Length + catalog.Skipped
-                || node.Protocol is not ("Shadowsocks" or "Trojan"))
+                || !WorkbenchNode.IsProtocol(node.Protocol))
             || nodes.Select(node => node.Number).Distinct().Count() != nodes.Length)
         {
             throw new InvalidDataException("The host returned an invalid proxy catalog.");

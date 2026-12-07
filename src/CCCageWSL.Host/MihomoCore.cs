@@ -148,7 +148,7 @@ internal sealed class MihomoCore(string executable, string homeRoot) : IAsyncDis
         JsonElement state = runtime.RootElement;
         JsonElement route = rules.RootElement.GetProperty("rules");
         JsonElement node = selected.RootElement;
-        string protocol = config.Selected.Protocol == ProxyProtocol.Shadowsocks ? "Shadowsocks" : "Trojan";
+        string protocol = config.Selected.Protocol.ToString();
         if (version.RootElement.GetProperty("version").GetString() != MihomoProcess.Version
             || state.GetProperty("mode").GetString() != "rule" || state.GetProperty("allow-lan").GetBoolean()
             || state.GetProperty("mixed-port").GetInt32() != businessPort

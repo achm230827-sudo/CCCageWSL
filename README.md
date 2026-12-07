@@ -181,7 +181,11 @@ wsl.exe --list --verbose
 
 ## 代理节点导入
 
-Windows 宿主从本地文件或已取得的订阅 YAML 正文读取顶层 `proxies` 列表。本轮支持独立的 Shadowsocks AEAD（`ss`）和启用证书校验的 Trojan/TCP（`trojan`）。两条入口共用验证逻辑，成功预览只显示导入数量、协议与跳过项。规则、DNS、控制接口、代理组和资源提供器留在原始输入中。[P1-06 验收证据](docs/evidence/P1-06/README.md)
+Windows 宿主从本地文件或已取得的订阅 YAML 正文读取顶层 `proxies` 列表。支持独立的 Shadowsocks AEAD（`ss`）、启用证书校验的 Trojan/TCP（`trojan`）和使用 TCP 或 XHTTP 的 VLESS（`vless`）。两条入口共用验证逻辑，成功预览只显示导入数量、协议与跳过项。规则、DNS、控制接口、代理组和资源提供器留在原始输入中。[P1-06 验收证据](docs/evidence/P1-06/README.md)
+
+VLESS 节点必填 `name`、`type: vless`、`server`、`port` 和 `uuid`，省略 `network` 时使用 TCP。启用 TLS 时使用 `tls: true`，可用 `servername` 指定证书验证域名。REALITY 还需设置 `servername`、`client-fingerprint` 和 `reality-opts.public-key`，可选 `reality-opts.short-id`。使用 Vision 时设置 `flow: xtls-rprx-vision` 并启用 TLS。允许布尔 `udp`，可选 `packet-encoding: xudp` 或 `packetaddr`。`encryption` 字段可省略或使用空字符串、`none`。
+
+使用 `network: xhttp` 时，`xhttp-opts` 接受 `path`、`host` 和 `mode`。`path` 使用以 `/` 开头的路径，默认为 `/`。`host` 可填写 HTTP 主机名或 IP，`mode` 可选 `auto`（默认）、`stream-one`、`stream-up` 或 `packet-up`。固定版 Mihomo 使用 HTTP/2，上传和下载都连接同一手选节点经核验的 IP 和端口。独立下载设置和自定义请求头会被拒绝。[合成 VLESS YAML 示例](fixtures/p1-06/vless.yaml) · [XHTTP 验收](docs/evidence/P3-05/XHTTP.md)
 
 ```powershell
 $hostAssembly = Join-Path $repoRoot 'src/CCCageWSL.Host/bin/Release/net10.0/CCCageWSL.Host.dll'

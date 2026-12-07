@@ -59,7 +59,7 @@ internal sealed class MihomoRuntimeConfig
         ProxyImportResult catalog, ProxyNode? selected, MihomoProxyEndpoint? endpoint, MihomoHostSettings settings) =>
         Generate(catalog, selected, endpoint, settings, loopbackFixture: false);
 
-    // Used by the host integration tests with project-owned Shadowsocks peers.
+    // Used by the host integration tests with project-owned peers.
     internal static MihomoRuntimeConfig GenerateLoopbackFixture(
         ProxyImportResult catalog, ProxyNode? selected, MihomoProxyEndpoint? endpoint, MihomoHostSettings settings) =>
         Generate(catalog, selected, endpoint, settings, loopbackFixture: true);
@@ -89,9 +89,9 @@ internal sealed class MihomoRuntimeConfig
         }
 
         if (loopbackFixture && (!IPAddress.Loopback.Equals(endpoint.Address) || selected.Server != Loopback
-            || selected.Protocol != ProxyProtocol.Shadowsocks))
+            || selected.Protocol is not (ProxyProtocol.Shadowsocks or ProxyProtocol.Vless)))
         {
-            throw new MihomoConfigException("invalid_fixture_endpoint", "The runtime fixture requires a literal loopback Shadowsocks peer.");
+            throw new MihomoConfigException("invalid_fixture_endpoint", "The runtime fixture requires a supported literal loopback peer.");
         }
         IPAddress address = loopbackFixture ? IPAddress.Loopback : RequireUsableAddress(endpoint.Address, "invalid_proxy_address");
         if (IPAddress.TryParse(selected.Server, out var importedAddress) && !CanonicalIp(importedAddress).Equals(address))
@@ -135,7 +135,7 @@ internal sealed class MihomoRuntimeConfig
         try
         {
             // Reject ill-formed text before an emitter can escape it into ambiguous YAML.
-            _ = Utf8.GetByteCount(selected.Password);
+            if (selected.Password is { } password) _ = Utf8.GetByteCount(password);
             return new MihomoRuntimeConfig(Utf8.GetBytes(Serializer.Serialize(document)), selected, settings, gatewayPassword, controllerSecret);
         }
         catch (Exception error) when (error is YamlException or ArgumentException or InvalidOperationException)
@@ -156,7 +156,7 @@ internal sealed class MihomoRuntimeConfig
 
     private static Dictionary<string, object> BuildProxy(ProxyNode node, IPAddress address)
     {
-        if (string.IsNullOrWhiteSpace(node.Password))
+        if (node.Protocol != ProxyProtocol.Vless && string.IsNullOrWhiteSpace(node.Password))
         {
             throw new MihomoConfigException("invalid_selected_node", "The selected node is missing its credential.");
         }
@@ -166,7 +166,6 @@ internal sealed class MihomoRuntimeConfig
             ["name"] = SelectedProxy,
             ["server"] = address.ToString(),
             ["port"] = node.Port,
-            ["password"] = node.Password,
             ["udp"] = node.Udp
         };
         switch (node.Protocol)
@@ -177,20 +176,46 @@ internal sealed class MihomoRuntimeConfig
                     throw new MihomoConfigException("unsupported_cipher", "The selected Shadowsocks node uses an unsupported cipher.");
                 }
                 proxy.Add("type", "ss");
+                proxy.Add("password", node.Password!);
                 proxy.Add("cipher", cipher);
                 break;
             case ProxyProtocol.Trojan:
                 proxy.Add("type", "trojan");
+                proxy.Add("password", node.Password!);
                 proxy.Add("network", "tcp");
                 proxy.Add("skip-cert-verify", false);
-                string? serverName = node.ServerName;
-                if (serverName is null && !IPAddress.TryParse(node.Server, out _))
+                if (TlsServerName(node) is { } sni) proxy.Add("sni", sni);
+                break;
+            case ProxyProtocol.Vless:
+                var vless = node.Vless;
+                if (vless is null || vless.Uuid == Guid.Empty)
                 {
-                    serverName = node.Server.TrimEnd('.');
+                    throw new MihomoConfigException("invalid_selected_node", "The VLESS node is missing its UUID.");
                 }
-                if (serverName is not null)
+                proxy.Add("type", "vless");
+                proxy.Add("uuid", vless.Uuid.ToString("D"));
+                proxy.Add("network", vless.Xhttp is null ? "tcp" : "xhttp");
+                proxy.Add("tls", vless.Tls);
+                proxy.Add("skip-cert-verify", false);
+                // The dial address is the checked IP. TLS still authenticates the configured server name.
+                if (vless.Tls && TlsServerName(node) is { } serverName) proxy.Add("servername", serverName);
+                if (vless.Flow is { } flow) proxy.Add("flow", flow);
+                if (vless.PacketEncoding is { } encoding) proxy.Add("packet-encoding", encoding);
+                if (vless.ClientFingerprint is { } fingerprint) proxy.Add("client-fingerprint", fingerprint);
+                if (vless.Xhttp is { } xhttp)
                 {
-                    proxy.Add("sni", serverName);
+                    var options = new Dictionary<string, string> { ["path"] = xhttp.Path, ["mode"] = xhttp.Mode };
+                    // Keep the HTTP authority while keeping every transport connection pinned to the verified IP.
+                    if ((xhttp.Host ?? TlsServerName(node)) is { } host) options.Add("host", host);
+                    proxy.Add("xhttp-opts", options);
+                }
+                if (vless.Reality is { } reality)
+                {
+                    proxy.Add("reality-opts", new Dictionary<string, string>
+                    {
+                        ["public-key"] = reality.PublicKey,
+                        ["short-id"] = reality.ShortId
+                    });
                 }
                 break;
             default:
@@ -198,6 +223,9 @@ internal sealed class MihomoRuntimeConfig
         }
         return proxy;
     }
+
+    private static string? TlsServerName(ProxyNode node) =>
+        node.ServerName ?? (IPAddress.TryParse(node.Server, out _) ? null : node.Server.TrimEnd('.'));
 
     private static Dictionary<string, object> BuildDns(string doh)
     {

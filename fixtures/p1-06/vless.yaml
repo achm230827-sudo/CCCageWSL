@@ -1,0 +1,45 @@
+proxies:
+  - name: fixture-vless-tcp
+    type: vless
+    server: 192.0.2.81
+    port: 443
+    uuid: 1cd16187-c9b5-4cfe-a0ae-9c5d8cf39863
+  - name: fixture-vless-tls
+    type: vless
+    server: TLS.P106.EXAMPLE.
+    port: 443
+    uuid: 8a97b7b5-a3eb-4cb6-8a01-0dda778a8d31
+    tls: true
+    skip-cert-verify: false
+  - name: fixture-vless-reality
+    type: vless
+    server: 2001:db8::82
+    port: 443
+    uuid: 226d8adf-e519-41cb-8496-4a293a86e393
+    udp: true
+    network: tcp
+    flow: xtls-rprx-vision
+    packet-encoding: xudp
+    encryption: none
+    tls: true
+    servername: front.p106.example
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+      short-id: "00010203"
+  - name: fixture-vless-xhttp
+    type: vless
+    server: edge.p106.example
+    port: 443
+    uuid: 8f6fa57b-b891-4998-963a-e8fc413e5c61
+    udp: true
+    tls: true
+    servername: front.p106.example
+    skip-cert-verify: false
+    network: xhttp
+    xhttp-opts:
+      path: /fixture-xhttp
+      mode: stream-one
+rules: ["MATCH,DIRECT"]
+dns: {nameserver: [system://]}
+external-controller: 0.0.0.0:9090

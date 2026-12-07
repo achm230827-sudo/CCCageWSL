@@ -32,7 +32,8 @@ internal static class ProxyImportCommand
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 imported = result.Nodes.Count,
-                protocols = result.Nodes.Select(node => node.Protocol == ProxyProtocol.Shadowsocks ? "ss" : "trojan").Distinct(),
+                protocols = result.Nodes.Select(node => node.Protocol == ProxyProtocol.Shadowsocks
+                    ? "ss" : node.Protocol.ToString().ToLowerInvariant()).Distinct(),
                 skipped = result.Skipped
             }, Json));
             return 0;

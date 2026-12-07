@@ -6,6 +6,8 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
@@ -163,7 +165,74 @@ internal static class MihomoRuntimeTests
         Check(core.GetGateway() is null, "A rejected selection retained the previous gateway.");
         Console.WriteLine("PASS normal application verified the owned core and revoked it on invalid selection");
         Console.WriteLine($"PASS canary connections direct-control=1 peer-A={echo.Count(peerA.Id)} peer-B={echo.Count(peerB.Id)} other={echo.Total - 4}");
+        await VerifyVlessRealityAsync(executable, homeRoot, owner, core, echo, token);
         return 0;
+    }
+
+    private static async Task VerifyVlessRealityAsync(string executable, string homeRoot, SecurityIdentifier owner,
+        MihomoCore core, EchoProbe echo, CancellationToken token)
+    {
+        const string serverName = "reality.p108.test";
+        const string shortId = "00010203";
+        const string uuid = "a3929ebc-3f2b-4ab4-819b-a43c72cf26c0";
+        const string flow = "xtls-rprx-vision";
+        // A published X25519 test vector used only by the loopback listener and client.
+        string privateKey = Base64Url("77076D0A7318A57D3C16C17251B26645DF4C2F87EBC0992AB177FBA51DB92C2A");
+        string publicKey = Base64Url("8520F0098930A754748B7DDCB43EF75A0DBF3A0D26381AF4EBA4A98EAA9B4E6A");
+        static string Base64Url(string hex) => Convert.ToBase64String(Convert.FromHexString(hex)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        ushort peerPort, tlsPort;
+        using (var peerSocket = Reserve())
+        using (var tlsSocket = Reserve())
+        {
+            peerPort = Port(peerSocket);
+            tlsPort = Port(tlsSocket);
+        }
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest($"CN={serverName}", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var san = new SubjectAlternativeNameBuilder();
+        san.AddDnsName(serverName);
+        request.CertificateExtensions.Add(san.Build());
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
+        var tlsTarget = new Dictionary<string, object>
+        {
+            ["name"] = "fixture-tls-target", ["type"] = "vless", ["listen"] = "127.0.0.1", ["port"] = tlsPort.ToString(),
+            ["users"] = new[] { new { username = "tls-fixture", uuid } }, ["grpc-service-name"] = "fixture",
+            ["certificate"] = certificate.ExportCertificatePem(), ["private-key"] = rsa.ExportPkcs8PrivateKeyPem()
+        };
+        var realityPeer = new Dictionary<string, object>
+        {
+            ["name"] = "fixture-reality-peer", ["type"] = "vless", ["listen"] = "127.0.0.1", ["port"] = peerPort.ToString(),
+            ["users"] = new[] { new { username = "reality-fixture", uuid, flow } },
+            ["reality-config"] = new Dictionary<string, object>
+            {
+                ["dest"] = $"127.0.0.1:{tlsPort}", ["private-key"] = privateKey,
+                ["short-id"] = new[] { shortId }, ["server-names"] = new[] { serverName }
+            }
+        };
+        await using var peer = await StartLoopbackPeerAsync(executable, homeRoot, owner, [tlsTarget, realityPeer], peerPort,
+            echo.Port, token, tlsPort);
+        using var fixture = new MemoryStream(Encoding.UTF8.GetBytes($$"""
+            proxies:
+              - name: vless-reality-test
+                type: vless
+                server: 127.0.0.1
+                port: {{peerPort}}
+                uuid: {{uuid}}
+                tls: true
+                servername: {{serverName}}
+                flow: {{flow}}
+                client-fingerprint: chrome120
+                reality-opts: { public-key: {{publicKey}}, short-id: "{{shortId}}" }
+            """));
+        var catalog = ProxyConfigImporter.FromSubscription(fixture);
+        var selected = catalog.Nodes.Single();
+        await core.ApplyLoopbackFixtureAsync(catalog, selected, new(selected, IPAddress.Loopback, peerPort), NewSettings(), token);
+        int before = echo.Total;
+        using var stream = await OpenEchoAsync(RequireGateway(core, selected), echo.Port, token);
+        Check(echo.Total == before + 1 && echo.Count(peer.Id) == 1, "The VLESS REALITY echo did not use only the selected fixture.");
+        await core.StopAsync();
+        await AssertFlowClosedAsync(stream, token);
+        Console.WriteLine("PASS VLESS REALITY Vision authenticated and used only the selected loopback peer");
     }
 
     internal static object FixtureNode(string name, ushort port, string host = "127.0.0.1") => new
@@ -175,6 +244,31 @@ internal static class MihomoRuntimeTests
         string exe, string root, SecurityIdentifier owner, ProxyNode node, ushort echoPort, CancellationToken cancellation,
         params ushort[] additionalLoopbackPorts)
     {
+        object listener;
+        if (node.Vless is { } vless)
+        {
+            var options = new Dictionary<string, object>
+            {
+                ["name"] = "fixture-peer", ["type"] = "vless", ["listen"] = "127.0.0.1", ["port"] = node.Port.ToString(),
+                ["users"] = new[] { new { username = "fixture", uuid = vless.Uuid } }, ["allow-insecure"] = true
+            };
+            if (vless.Xhttp is { } xhttp)
+            {
+                options["xhttp-config"] = new { path = xhttp.Path, host = xhttp.Host, mode = xhttp.Mode };
+            }
+            listener = options;
+        }
+        else
+        {
+            listener = new { name = "fixture-peer", type = "shadowsocks", listen = "127.0.0.1", port = node.Port.ToString(),
+                cipher = node.Cipher, password = node.Password, udp = false };
+        }
+        return await StartLoopbackPeerAsync(exe, root, owner, [listener], node.Port, echoPort, cancellation, additionalLoopbackPorts);
+    }
+
+    private static async Task<MihomoProcess> StartLoopbackPeerAsync(string exe, string root, SecurityIdentifier owner,
+        object[] listeners, ushort peerPort, ushort echoPort, CancellationToken cancellation, params ushort[] additionalLoopbackPorts)
+    {
         string[] rules = [.. additionalLoopbackPorts.Prepend(echoPort)
             .Select(port => $"AND,((IP-CIDR,127.0.0.1/32,no-resolve),(DST-PORT,{port})),DIRECT"), "MATCH,REJECT"];
         var config = new Dictionary<string, object>
@@ -182,11 +276,7 @@ internal static class MihomoRuntimeTests
             ["mode"] = "rule",
             ["allow-lan"] = false,
             ["geo-auto-update"] = false,
-            ["listeners"] = new[]
-            {
-                new { name = "fixture-peer", type = "shadowsocks", listen = "127.0.0.1", port = node.Port.ToString(),
-                    cipher = node.Cipher, password = node.Password, udp = false }
-            },
+            ["listeners"] = listeners,
             ["rules"] = rules
         };
         var process = await MihomoProcess.StartAsync(exe, root, owner, JsonSerializer.SerializeToUtf8Bytes(config), cancellation);
@@ -194,9 +284,9 @@ internal static class MihomoRuntimeTests
         {
             using var startup = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             startup.CancelAfter(StepTimeout);
-            while (WindowsLoopback.ListenerOwner(node.Port) != process.Id)
+            while (WindowsLoopback.ListenerOwner(peerPort) != process.Id)
             {
-                Check(process.IsAlive, "The isolated Shadowsocks peer exited before owning its listener.");
+                Check(process.IsAlive, "The isolated proxy peer exited before owning its listener.");
                 await Task.Delay(25, startup.Token);
             }
             return process;
